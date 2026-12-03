@@ -1,0 +1,64 @@
+name: Build TouchLink
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    strategy:
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/package-macos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TouchLink-${{ matrix.os }}
+          path: dist/TouchLink-macOS.zip
+  relay:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: relay
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: docker build -t touchlink-relay .
+  publish:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    needs: [macos, relay]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: TouchLink-macos-15
+          path: release
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: gh release create "$GITHUB_REF_NAME" release/TouchLink-macOS.zip --verify-tag --prerelease --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: |
+          image="ghcr.io/$GITHUB_REPOSITORY_OWNER/touchlink-relay"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          tag="$GITHUB_REF_NAME"
+          if [[ "$tag" == "main" ]]; then tag="edge"; fi
+          docker build -t "$image:$tag" relay
+          docker push "$image:$tag"
+        env:
+          GHCR_TOKEN: ${{ github.token }}
