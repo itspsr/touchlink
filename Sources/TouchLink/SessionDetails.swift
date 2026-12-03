@@ -17,10 +17,28 @@ final class SessionLocation: NSObject, CLLocationManagerDelegate {
         cancel()
         self.completion = completion
         deadline = Task { @MainActor [weak self] in
-            do { try await Task.sleep(nanoseconds: 15_000_000_000) } catch { return }
+            do { try await Task.sleep(nanoseconds: 30_000_000_000) } catch { return }
             self?.finish(nil)
         }
-        manager.startUpdatingLocation()
+        updateAuthorization(requestPrompt: true)
+    }
+
+    private func updateAuthorization(requestPrompt: Bool) {
+        guard completion != nil else { return }
+        switch manager.authorizationStatus {
+        case .notDetermined:
+            if requestPrompt { manager.requestWhenInUseAuthorization() }
+        case .authorizedAlways, .authorizedWhenInUse:
+            manager.startUpdatingLocation()
+        case .denied, .restricted:
+            finish(nil)
+        @unknown default:
+            finish(nil)
+        }
+    }
+
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        Task { @MainActor in self.updateAuthorization(requestPrompt: false) }
     }
 
     func cancel() {
