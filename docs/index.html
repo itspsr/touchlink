@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TouchLink — Remote Force Touch haptics for macOS</title>
-<meta name="description" content="An open-source macOS menu-bar app for remote trackpad haptics, with live touch dots and Chrome and Safari companion extensions. Try the interactive demo.">
+<title>TouchLink | Remote Force Touch Haptics for macOS</title>
+<meta name="description" content="Send remote Force Touch trackpad taps from macOS. Pair with Chrome or Safari, share named touch dots, and send a heart with three quick taps.">
 <link rel="canonical" href="https://itspsr.github.io/touchlink/">
 <link rel="icon" href="logo.png">
 <meta property="og:type" content="website">
@@ -12,13 +12,23 @@
 <meta property="og:description" content="Pair two devices with a room code. See your peer's touch in a browser or feel preset taps on a Force Touch Mac.">
 <meta property="og:url" content="https://itspsr.github.io/touchlink/">
 <meta property="og:image" content="https://itspsr.github.io/touchlink/images/hero.webp">
+<meta property="og:image:alt" content="Two graphite trackpads connected by mint and violet touch rings">
+<meta property="og:site_name" content="TouchLink">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TouchLink | Remote Force Touch Haptics for macOS">
+<meta name="twitter:description" content="Pair two people, share live touch dots, and send a heart with three quick taps.">
+<meta name="twitter:image" content="https://itspsr.github.io/touchlink/images/hero.webp">
+<meta name="twitter:image:alt" content="Two graphite trackpads connected by mint and violet touch rings">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "TouchLink",
   "applicationCategory": "UtilitiesApplication",
+  "description": "Open-source remote Force Touch trackpad haptics for macOS with a Chrome and Safari companion and a browser-based triple-tap heart demo.",
+  "softwareVersion": "0.2.0",
+  "featureList": ["Remote Force Touch haptics", "Triple-tap heart gesture", "Live touch position", "Six-character cloud room pairing"],
+  "sameAs": "https://github.com/itspsr/touchlink",
   "operatingSystem": "macOS 13 or later",
   "url": "https://itspsr.github.io/touchlink/",
   "downloadUrl": "https://github.com/itspsr/touchlink/actions",
@@ -56,6 +66,18 @@
     <h2>See who’s on the other end</h2>
     <img src="images/heart-session.webp" width="1160" height="720" loading="lazy" alt="TouchLink companion showing a peer name, approximate distance and a heart">
     <p>TouchLink sends contact only from its own companion tab when you turn on Send touch. Try a triple tap to send a heart. When both people opt in, TouchLink shows the approximate distance between them. The browser demo runs locally until you enter a relay URL and connect.</p>
+  </section>
+  <section class="gallery" aria-labelledby="heart-demo">
+    <h2 id="heart-demo">Send a heart with three taps</h2>
+    <img class="heart-preview" src="images/triple-tap-heart.gif" width="608" height="363" loading="lazy" alt="Animated heart appears on the receiving browser after a remote triple tap">
+    <p>Turn on <strong>Send touch</strong> and tap three times quickly without dragging. Both people see the heart. The native Mac app requests three haptic pulses when the receiver has a finger on their Force Touch trackpad.</p>
+  </section>
+  <section class="gallery" aria-labelledby="faq">
+    <h2 id="faq">TouchLink FAQ</h2>
+    <h3>Does TouchLink work in Chrome and Safari?</h3>
+    <p>Yes. Open a TouchLink Cloud room in your browser or install the companion extension. Browser clients display touch dots and hearts.</p>
+    <h3>Do I need a relay for remote trackpad sharing?</h3>
+    <p>Yes. Two devices join the same public WSS relay and room. You can try the local demo without a relay.</p>
   </section>
   <footer><a href="https://github.com/itspsr/touchlink/blob/main/LICENSE">MIT license</a><a href="https://github.com/itspsr/touchlink/issues">Report an issue ↗</a></footer>
 </main>

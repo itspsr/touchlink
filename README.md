@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.png" width="96" alt="TouchLink interlocking mint and lilac logo">
+  <img src="docs/logo.png" width="96" alt="TouchLink 3D app icon with a hand tapping a trackpad">
 </p>
 
 # TouchLink — Remote trackpad haptics for macOS
@@ -10,15 +10,15 @@ TouchLink is an **open-source macOS menu-bar app** for sharing live touch positi
 
 ## Triple-tap heart gesture ❤️
 
-![TouchLink showing a large pink triple-tap heart, connected peer Asha, and an approximate distance](docs/images/heart-session.webp)
+![Animated TouchLink browser capture showing a heart appear after a remote triple tap](docs/images/triple-tap-heart.gif)
 
-*Actual browser capture with sample names and test locations.*
+*The receiving browser shows the heart after its peer triple-taps. See the [full session screenshot](docs/images/heart-session.webp) for the peer name and approximate distance.*
 
 1. **Try it solo.** Open [TouchLink Cloud](https://itspsr.github.io/touchlink/cloud/) and tap the web touchpad three times quickly without dragging. The heart appears in the local demo.
 2. **Send it to a peer.** Join the same room, enable **Send touch**, and triple-tap. The heart appears for both people.
 3. **Feel it on a Mac.** On the receiving Mac, keep a finger on a supported Force Touch trackpad with **Mute haptics** off. The native app requests three preset haptic pulses.
 
-## Choose how to connect
+## Remote touchpad sharing across macOS, Chrome and Safari
 
 | Client | Install | Receive |
 | --- | --- | --- |

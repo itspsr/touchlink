@@ -24,3 +24,5 @@ code{overflow-wrap:anywhere}
 footer{border-top:1px solid var(--line);padding:20px 0 28px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(max-width:760px){.hero{grid-template-columns:1fr;padding:37px 0}.cards{grid-template-columns:1fr}.hero img{max-height:330px;object-fit:cover}}
+
+.gallery .heart-preview{max-width:608px;display:block}

@@ -44,3 +44,5 @@ button:disabled{opacity:.45;cursor:default}
 #heart{position:absolute;top:48%;left:50%;font-size:65px;pointer-events:none;filter:drop-shadow(0 0 24px #f772a9ad);animation:heartbeat 1.2s both}
 @keyframes heartbeat{0%{transform:translate(-50%,-25%) scale(.4);opacity:0}25%{transform:translate(-50%,-50%) scale(1.2);opacity:1}56%{transform:translate(-50%,-58%) scale(1)}100%{transform:translate(-50%,-100%) scale(.95);opacity:0}}
 @media(prefers-reduced-motion:reduce){#heart{animation:none;transform:translate(-50%,-50%)}}
+
+#pad:has(#heart:not([hidden])) #hint{visibility:hidden}
