@@ -12,6 +12,7 @@ permissions:
 jobs:
   macos:
     strategy:
+      fail-fast: false
       matrix:
         os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}

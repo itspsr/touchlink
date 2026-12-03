@@ -6,25 +6,25 @@
 #include <pthread.h>
 
 // Reverse-engineered LP64 layout. Keep all private types inside this file.
-typedef struct { float x, y; } Point;
-typedef struct { Point position, velocity; } Vector;
+typedef struct { float x, y; } TLContactPoint;
+typedef struct { TLContactPoint position, velocity; } TLContactVector;
 typedef struct {
     int32_t frame;
     double timestamp;
     int32_t path, state, finger, hand;
-    Vector normalized;
+    TLContactVector normalized;
     float total;
     int32_t reserved;
     float angle, major, minor;
-    Vector absolute;
+    TLContactVector absolute;
     int32_t reserved2, reserved3;
     float density;
-} Contact;
-_Static_assert(sizeof(Contact) == 96, "Unexpected contact stride");
-_Static_assert(offsetof(Contact, normalized) == 32, "Unexpected position offset");
-_Static_assert(offsetof(Contact, density) == 88, "Unexpected density offset");
+} TLPrivateContact;
+_Static_assert(sizeof(TLPrivateContact) == 96, "Unexpected contact stride");
+_Static_assert(offsetof(TLPrivateContact, normalized) == 32, "Unexpected position offset");
+_Static_assert(offsetof(TLPrivateContact, density) == 88, "Unexpected density offset");
 
-typedef void (*Callback)(CFTypeRef, const Contact *, size_t, double, size_t);
+typedef void (*TLContactCallback)(CFTypeRef, const TLPrivateContact *, size_t, double, size_t);
 static void *framework;
 static CFTypeRef device;
 static CFArrayRef devices;
@@ -32,15 +32,15 @@ static CFArrayRef (*createList)(void);
 static bool (*isBuiltIn)(CFTypeRef);
 static int32_t (*startDevice)(CFTypeRef, int);
 static int32_t (*stopDevice)(CFTypeRef);
-static void (*registerFrame)(CFTypeRef, Callback);
-static void (*unregisterFrame)(CFTypeRef, Callback);
+static void (*registerFrame)(CFTypeRef, TLContactCallback);
+static void (*unregisterFrame)(CFTypeRef, TLContactCallback);
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static TLFrame latest;
 static bool accepting;
 
 static float unit(float v) { return fminf(1, fmaxf(0, v)); }
 
-static void receiveFrame(CFTypeRef sender, const Contact *contacts,
+static void receiveFrame(CFTypeRef sender, const TLPrivateContact *contacts,
                          size_t count, double timestamp, size_t frame) {
     (void)sender;
     (void)timestamp;
@@ -48,9 +48,9 @@ static void receiveFrame(CFTypeRef sender, const Contact *contacts,
     if (count > 32 || (count && !contacts)) return;
     TLFrame next = {0};
     for (size_t i = 0; i < count; ++i) {
-        const Contact *contact = &contacts[i];
+        const TLPrivateContact *contact = &contacts[i];
         if (contact->state != 3 && contact->state != 4) continue;
-        Point p = contact->normalized.position;
+        TLContactPoint p = contact->normalized.position;
         if (!isfinite(p.x) || !isfinite(p.y) ||
             p.x < -0.1f || p.x > 1.1f || p.y < -0.1f || p.y > 1.1f) continue;
         next.x += unit(p.x);

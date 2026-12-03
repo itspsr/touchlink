@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-architectures=(--arch arm64 --arch x86_64)
-if [[ "${1:-}" == "--native" ]]; then architectures=(); fi
-swift build -c release "${architectures[@]}"
-bin="$(swift build -c release "${architectures[@]}" --show-bin-path)"
+case "${1:-}" in
+  --native) set -- ;;
+  "") set -- --arch arm64 --arch x86_64 ;;
+  *) printf 'Usage: %s [--native]\n' "$0" >&2; exit 2 ;;
+esac
+swift build -c release "$@"
+bin="$(swift build -c release "$@" --show-bin-path)"
 app="$PWD/dist/TouchLink.app"
 iconset="$(mktemp -d)/TouchLink.iconset"
 trap 'rm -rf -- "$(dirname "$iconset")"' EXIT
