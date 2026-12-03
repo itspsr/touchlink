@@ -20,20 +20,27 @@
       <section class="surface">
         <div class="bar"><h2>Touchpad</h2><span id="status" role="status" aria-live="polite">Local demo</span></div>
         <div id="pad" tabindex="0" aria-label="Touchpad. Drag, or hold an arrow key to move the touch point.">
-          <span id="local" class="point local" hidden></span>
-          <span id="peer" class="point remote" hidden></span>
+          <span id="local" class="point local" hidden><span class="tag" id="local-tag">You</span></span>
+          <span id="peer" class="point remote" hidden><span class="tag" id="peer-tag">Peer</span></span>
+          <span id="heart" role="status" aria-live="polite" hidden>❤️</span>
           <span id="hint">Drag here to try it</span>
         </div>
-        <div class="legend"><span>Your touch</span><span>Peer touch</span><strong id="mutual" hidden>Both touching</strong></div>
+        <p class="gesture-hint">Triple-tap the pad to send a heart.</p>
+        <div class="legend"><span id="you-legend">You</span><span id="peer-legend">Peer</span><strong id="mutual" hidden>Both touching</strong></div>
       </section>
       <section class="controls">
         <h2>Pair a device</h2>
+        <label for="name">Display name</label>
+        <input id="name" maxlength="24" placeholder="Guest" autocomplete="nickname">
+        <div id="peer-card"><strong id="peer-name">No peer connected</strong><span id="distance">Distance is off</span></div>
         <label for="relay">Relay URL</label>
         <input id="relay" type="url" placeholder="wss://your-relay.example/ws" spellcheck="false">
         <label for="code">Room code</label>
         <div class="field"><input id="code" maxlength="6" placeholder="6 characters" autocomplete="off" spellcheck="false"><button id="copy" type="button" class="secondary" disabled>Copy</button></div>
         <div class="actions"><button id="create" type="button">Create room</button><button id="join" type="button" class="secondary">Join room</button></div>
         <label class="toggle"><input id="share" type="checkbox"> Send touch</label>
+        <label class="toggle"><input id="location" type="checkbox"> Share approximate location</label>
+        <span id="location-status" role="status"></span>
         <button id="demo" type="button" class="quiet" disabled>Disconnect and try local demo</button>
       </section>
     </div>

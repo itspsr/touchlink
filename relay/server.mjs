@@ -5,6 +5,16 @@ import { WebSocket, WebSocketServer } from 'ws';
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const validCode = /^[A-HJ-NP-Z2-9]{6}$/;
+function profileDistance(a, b) {
+  if (!a || !b) return undefined;
+  const rad = degrees => degrees * Math.PI / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLon = rad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  const km = 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+  return Math.max(10, Math.round(km / 10) * 10);
+}
+
 const unit = value => Number.isFinite(value) && value >= 0 && value <= 1;
 
 export class RoomManager {
@@ -31,6 +41,7 @@ export class RoomManager {
       member.onset = null;
       member.lastTouch = timestamp - 1000;
     }
+    this.profiles(room);
   }
 
   leave(socket) {
@@ -45,11 +56,32 @@ export class RoomManager {
     }
   }
 
+  profiles(room) {
+    if (room?.size !== 2 || ![...room].some(member => member.profile)) return;
+    const [first, second] = room;
+    const distanceKm = profileDistance(first.profile?.position, second.profile?.position);
+    for (const [member, peer] of [[first, second], [second, first]]) {
+      send(member, { type: 'peer', name: peer.profile?.name ?? 'Guest', distanceKm });
+    }
+  }
+
+  updateProfile(socket, data) {
+    const name = typeof data.name === 'string'
+      ? [...data.name.replace(/[\p{C}]/gu, '').trim()].slice(0, 24).join('') : '';
+    const valid = Number.isFinite(data.lat) && Math.abs(data.lat) <= 90 &&
+      Number.isFinite(data.lon) && Math.abs(data.lon) <= 180;
+    socket.profile = { name: name || 'Guest', position: valid ? {
+      lat: Math.round(data.lat * 10) / 10, lon: Math.round(data.lon * 10) / 10
+    } : undefined };
+    this.profiles(this.rooms.get(socket.code));
+  }
+
   relay(socket, message, now) {
     const room = this.rooms.get(socket.code);
     if (!room || room.size !== 2) return;
     const peer = [...room].find(member => member !== socket);
     send(peer, message);
+    if (message.type === 'heart') return;
     if (message.type === 'end') {
       socket.onset = null;
       socket.lastTouch = -Infinity;
@@ -119,6 +151,17 @@ export function buildServer() {
         if (error) send(socket, { type: 'error', error });
         clearTimeout(joinDeadline);
         if (error) socket.close(1008, error);
+        return;
+      }
+      if (data.type === 'profile') {
+        rooms.updateProfile(socket, data);
+        return;
+      }
+      if (data.type === 'heart') {
+        if (now - (socket.lastHeart ?? -Infinity) >= 900) {
+          socket.lastHeart = now;
+          rooms.relay(socket, { type: 'heart' }, now);
+        }
         return;
       }
       if (data.type === 'end') {

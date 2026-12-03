@@ -9,6 +9,10 @@ struct Wire: Codable {
     var pressure: Double? = nil
     var fingers: Int? = nil
     var ts: Int64? = nil
+    var name: String? = nil
+    var lat: Double? = nil
+    var lon: Double? = nil
+    var distanceKm: Int? = nil
     var error: String? = nil
 }
 

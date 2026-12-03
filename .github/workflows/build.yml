@@ -64,8 +64,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: |
-          docker build -t touchlink-relay:0.1.0 .
-          docker save touchlink-relay:0.1.0 | gzip > touchlink-relay-linux-amd64.tar.gz
+          docker build -t touchlink-relay:0.2.0 .
+          docker save touchlink-relay:0.2.0 | gzip > touchlink-relay-linux-amd64.tar.gz
       - uses: actions/upload-artifact@v4
         with:
           name: TouchLink-relay-linux-amd64

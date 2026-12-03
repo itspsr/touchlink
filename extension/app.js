@@ -18,12 +18,99 @@ let retryDelay = 500;
 let target;
 let room;
 let connectionId = 0;
+let locationRequest = 0;
+let coarsePosition;
+let heartTimer;
+let tapStart = null;
+let taps = [];
+let lastHeart = -Infinity;
+const displayName = byId('name');
+const locationToggle = byId('location');
 let keyboardSample = { x: 0.5, y: 0.5, pressure: 0.45 };
 const directions = new Map([
   ['ArrowLeft', [-0.04, 0]], ['ArrowRight', [0.04, 0]],
   ['ArrowUp', [0, 0.04]], ['ArrowDown', [0, -0.04]]
 ]);
 const setStatus = value => { byId('status').textContent = value; };
+function sendProfile() {
+  const name = displayName.value.trim() || 'Guest';
+  byId('local-tag').textContent = name;
+  byId('you-legend').textContent = name + ' · you';
+  if (socket?.readyState !== WebSocket.OPEN || !peers) return;
+  socket.send(JSON.stringify({ type: 'profile', name, ...coarsePosition }));
+}
+
+function peerProfile(name, km) {
+  byId('peer-name').textContent = name;
+  byId('peer-tag').textContent = name;
+  byId('peer-legend').textContent = name;
+  byId('distance').textContent = Number.isFinite(km)
+    ? (km === 10 ? 'Within about 10 km' : 'About ' + new Intl.NumberFormat().format(km) + ' km apart')
+    : 'Distance requires both people to share';
+}
+
+function showHeart() {
+  const heart = byId('heart');
+  clearTimeout(heartTimer);
+  heart.hidden = true;
+  void heart.offsetWidth;
+  heart.hidden = false;
+  heartTimer = setTimeout(() => { heart.hidden = true; }, 1200);
+}
+
+function registerTap() {
+  const now = performance.now();
+  const start = tapStart;
+  if (!start || !lastPointer || now - start.at > 220 ||
+      Math.hypot(start.x - lastPointer.x, start.y - lastPointer.y) > 0.09) {
+    taps = [];
+    return;
+  }
+  taps = taps.filter(time => now - time <= 650);
+  taps.push(now);
+  if (taps.length < 3) return;
+  taps = [];
+  if (now - lastHeart < 900) return;
+  if (localDemo || (peers === 2 && share.checked && socket?.readyState === WebSocket.OPEN)) {
+    lastHeart = now;
+    showHeart();
+    if (!localDemo) socket.send('{"type":"heart"}');
+  }
+}
+
+displayName.addEventListener('change', sendProfile);
+locationToggle.addEventListener('change', async () => {
+  const id = ++locationRequest;
+  const status = byId('location-status');
+  coarsePosition = undefined;
+  if (!locationToggle.checked) { status.textContent = ''; sendProfile(); return; }
+  if (!navigator.geolocation) {
+    locationToggle.checked = false;
+    status.textContent = 'Location unavailable here';
+    return;
+  }
+  status.textContent = 'Waiting for location permission…';
+  if (location.protocol === 'chrome-extension:' && globalThis.chrome?.permissions) {
+    const allowed = await chrome.permissions.request({ permissions: ['geolocation'] }).catch(() => false);
+    if (id !== locationRequest || !locationToggle.checked) return;
+    if (!allowed) {
+      locationToggle.checked = false;
+      status.textContent = 'Location permission unavailable';
+      return;
+    }
+  }
+  navigator.geolocation.getCurrentPosition(({ coords }) => {
+    if (id !== locationRequest || !locationToggle.checked) return;
+    coarsePosition = { lat: Math.round(coords.latitude * 10) / 10, lon: Math.round(coords.longitude * 10) / 10 };
+    status.textContent = 'Approximate location ready';
+    sendProfile();
+  }, () => {
+    if (id !== locationRequest) return;
+    locationToggle.checked = false;
+    status.textContent = 'Location unavailable';
+  }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+});
+
 const unit = value => Math.max(0, Math.min(1, value));
 
 function dot(id, sample) {
@@ -42,6 +129,7 @@ function showPeer(sample) {
 }
 
 function stopContact() {
+  tapStart = null;
   clearInterval(ticker);
   dot('local', null);
   if (localDemo) showPeer(null);
@@ -87,7 +175,9 @@ function startContact(id, sample) {
 pad.addEventListener('pointerdown', event => {
   if (active !== null || event.button !== 0) return;
   pad.setPointerCapture(event.pointerId);
-  startContact(event.pointerId, samplePointer(event));
+  const sample = samplePointer(event);
+  tapStart = { ...sample, at: performance.now() };
+  startContact(event.pointerId, sample);
 });
 pad.addEventListener('pointermove', event => {
   if (active !== event.pointerId) return;
@@ -97,7 +187,10 @@ pad.addEventListener('pointermove', event => {
 });
 for (const eventType of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   pad.addEventListener(eventType, event => {
-    if (active === event.pointerId) stopContact();
+    if (active !== event.pointerId) return;
+    if (eventType === 'pointerup') registerTap();
+    else taps = [];
+    stopContact();
   });
 }
 pad.addEventListener('keydown', event => {
@@ -106,7 +199,10 @@ pad.addEventListener('keydown', event => {
   event.preventDefault();
   keyboardSample = { ...keyboardSample, x: unit(keyboardSample.x + offset[0]),
     y: unit(keyboardSample.y + offset[1]) };
-  if (active === null) startContact('keyboard', keyboardSample);
+  if (active === null) {
+    tapStart = { ...keyboardSample, at: performance.now() };
+    startContact('keyboard', keyboardSample);
+  }
   else {
     lastPointer = keyboardSample;
     dot('local', lastPointer);
@@ -114,7 +210,7 @@ pad.addEventListener('keydown', event => {
   }
 });
 pad.addEventListener('keyup', event => {
-  if (active === 'keyboard' && directions.has(event.key)) stopContact();
+  if (active === 'keyboard' && directions.has(event.key)) { registerTap(); stopContact(); }
 });
 window.addEventListener('blur', stopContact);
 document.addEventListener('visibilitychange', () => {
@@ -126,6 +222,10 @@ function disconnect() {
   stopContact();
   clearTimeout(retry);
   clearTimeout(mutualTimer);
+  clearTimeout(heartTimer);
+  byId('heart').hidden = true;
+  taps = [];
+  peerProfile('No peer connected');
   byId('mutual').hidden = true;
   connectionId++;
   socket?.close();
@@ -161,12 +261,16 @@ function openSocket(id) {
       code.value = room;
       byId('copy').disabled = false;
       peers = packet.peers;
-      if (peers === 1) showPeer(null);
+      if (peers === 1) { showPeer(null); peerProfile('No peer connected'); }
+      else if (byId('peer-name').textContent === 'No peer connected') peerProfile('Guest');
+      sendProfile();
       setStatus(peers === 2 ? 'Peer connected' : 'Waiting for peer');
     }
     if (packet.type === 'touch' && peers === 2 &&
         [packet.x, packet.y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)) showPeer(packet);
     if (packet.type === 'end') showPeer(null);
+    if (packet.type === 'peer' && peers === 2) peerProfile(packet.name || 'Guest', packet.distanceKm);
+    if (packet.type === 'heart' && peers === 2) showHeart();
     if (packet.type === 'mutual' && peers === 2 && active !== null && share.checked) {
       clearTimeout(mutualTimer);
       byId('mutual').hidden = false;
@@ -181,6 +285,7 @@ function openSocket(id) {
     clearTimeout(timeout);
     if (id !== connectionId) return;
     peers = 0;
+    peerProfile('No peer connected');
     sent = false;
     showPeer(null);
     setStatus('Reconnecting…');

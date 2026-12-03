@@ -1,4 +1,5 @@
 import AppKit
+import CoreLocation
 import SwiftUI
 
 @MainActor
@@ -6,6 +7,11 @@ final class TouchLinkModel: ObservableObject {
     @Published var relay = "ws://127.0.0.1:8080/ws"
     @Published var room = ""
     @Published var status = "Disconnected"
+    @Published var displayName = "" { didSet { sendProfile() } }
+    @Published var peerName = "No peer connected"
+    @Published var distance = "Distance requires both people to share"
+    @Published var locationStatus = ""
+    @Published var sharesLocation = false { didSet { updateLocation() } }
     @Published var captureError: String?
     @Published var muted = false
     @Published var sending = false {
@@ -29,6 +35,16 @@ final class TouchLinkModel: ObservableObject {
     private let haptics = HapticPlayer()
     private let dot = PeerDot()
     private var peers = 0
+    private let location = SessionLocation()
+    private var coordinate: CLLocationCoordinate2D?
+    private var tripleTap = TripleTap()
+    private var heartUntil = -Double.infinity
+    private var profileSent = false
+
+    private var ownName: String {
+        let clipped = displayName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(24)
+        return clipped.isEmpty ? "Guest" : String(clipped)
+    }
     private var remote: Sample?
     private var remoteAt = -Double.infinity
     private var outbound = false
@@ -68,11 +84,40 @@ final class TouchLinkModel: ObservableObject {
         status = "Disconnected"
     }
 
+    private func updateLocation() {
+        coordinate = nil
+        location.cancel()
+        sendProfile()
+        guard sharesLocation else { locationStatus = ""; return }
+        locationStatus = "Waiting for location permission…"
+        location.request { [weak self] fix in
+            guard let self, self.sharesLocation else { return }
+            self.coordinate = fix
+            self.locationStatus = fix == nil ? "Location unavailable. Check System Settings." : "Approximate location ready"
+            self.sendProfile()
+        }
+    }
+
+    private func sendProfile() {
+        guard peers > 0, !loopback else { return }
+        let lat = coordinate.map { ($0.latitude * 10).rounded() / 10 }
+        let lon = coordinate.map { ($0.longitude * 10).rounded() / 10 }
+        network.send(Wire(type: "profile", name: ownName, lat: lat, lon: lon))
+        profileSent = true
+    }
+
     private func setPeers(_ count: Int) {
         peers = count
+        if count == 0 { profileSent = false }
         if count < 2 {
             outbound = false
+            peerName = "No peer connected"
+            distance = "Distance requires both people to share"
+            tripleTap.reset()
+            heartUntil = -.infinity
+            dot.showHeart(false, at: nil, name: peerName)
             clearPeer()
+            haptics.reset()
         }
         refreshCapture()
     }
@@ -94,11 +139,23 @@ final class TouchLinkModel: ObservableObject {
             room = event.code ?? room
             setPeers(event.peers ?? 0)
             status = peers == 2 ? "Peer connected" : "Waiting for peer"
+            if peers == 2 && peerName == "No peer connected" { peerName = "Guest" }
+            if !profileSent { sendProfile() }
+        case "peer":
+            guard peers == 2 else { return }
+            peerName = event.name ?? "Guest"
+            if let km = event.distanceKm {
+                distance = km == 10 ? "Within about 10 km" : "About \(km.formatted()) km apart"
+            } else {
+                distance = "Distance requires both people to share"
+            }
+        case "heart":
+            showHeart(at: now, from: loopback ? ownName : peerName, play: true)
         case "touch":
             guard let sample = Sample(event) else { return }
             remote = sample
             remoteAt = now
-            dot.show(sample)
+            dot.show(sample, name: loopback ? ownName : peerName)
         case "mutual":
             if sending && !muted { haptics.mutual(now: now) }
         case "end":
@@ -110,8 +167,7 @@ final class TouchLinkModel: ObservableObject {
 
     private func clearPeer() {
         remote = nil
-        dot.show(nil)
-        haptics.reset()
+        dot.show(nil, name: loopback ? ownName : peerName)
     }
 
     private func endOutbound() {
@@ -121,9 +177,19 @@ final class TouchLinkModel: ObservableObject {
         else if peers == 2 { network.send(Wire(type: "end")) }
     }
 
+    private func showHeart(at now: Double, from name: String, play: Bool) {
+        heartUntil = now + 1.2
+        dot.showHeart(true, at: remote, name: name)
+        if play { haptics.heart(now: now) }
+    }
+
     private func tick() {
         let now = ProcessInfo.processInfo.systemUptime
         let local = capture.read(now: now)
+        if heartUntil.isFinite && now > heartUntil {
+            heartUntil = -.infinity
+            dot.showHeart(false, at: remote, name: loopback ? ownName : peerName)
+        }
         if let local, sending && (loopback || peers == 2) {
             if now >= nextSend {
                 nextSend = now + 1 / 60
@@ -139,6 +205,12 @@ final class TouchLinkModel: ObservableObject {
         } else {
             endOutbound()
         }
+        if sending && (loopback || peers == 2) {
+            if tripleTap.update(local, at: now) {
+                showHeart(at: now, from: ownName, play: loopback)
+                if !loopback { network.send(Wire(type: "heart")) }
+            }
+        } else { tripleTap.reset() }
         if remote != nil && now - remoteAt > 0.45 { clearPeer() }
         haptics.tick(now: now, local: local != nil, pressure: remote?.pressure, muted: muted)
     }
@@ -149,8 +221,25 @@ struct MenuPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
-            Label("TouchLink", systemImage: "hand.tap").font(.headline)
-            Text(model.status).foregroundStyle(.secondary).textSelection(.enabled)
+            HStack {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable().interpolation(.high).frame(width: 40, height: 40)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("TouchLink").font(.title3.bold())
+                    Text(model.status).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                Label(model.peerName, systemImage: "circle.fill")
+                    .font(.headline).foregroundStyle(.mint)
+                Text(model.distance).font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(11)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+            TextField("Display name", text: $model.displayName)
+                .accessibilityLabel("Display name")
             Group {
                 TextField("Relay URL", text: $model.relay)
                     .accessibilityLabel("Relay URL")
@@ -166,6 +255,11 @@ struct MenuPanel: View {
             Divider()
             Toggle("Send touch", isOn: $model.sending)
             Toggle("Mute haptics", isOn: $model.muted)
+            Toggle("Share approximate location", isOn: $model.sharesLocation)
+            if !model.locationStatus.isEmpty {
+                Text(model.locationStatus).font(.caption).foregroundStyle(.secondary)
+            }
+            Text("Triple-tap to send a heart").font(.caption).foregroundStyle(.secondary)
             Toggle("Local test mode", isOn: $model.loopback)
             if let error = model.captureError {
                 Text(error).foregroundStyle(.red)
@@ -179,7 +273,7 @@ struct MenuPanel: View {
             Button("Quit TouchLink") { NSApp.terminate(nil) }
         }
         .padding(16)
-        .frame(width: 310)
+        .frame(width: 340)
     }
 }
 

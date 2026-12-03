@@ -6,11 +6,15 @@
     <key>CFBundleIdentifier</key><string>io.github.itspsr.touchlink</string>
     <key>CFBundleName</key><string>TouchLink</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleShortVersionString</key><string>0.2.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>LSUIElement</key><true/>
     <key>CFBundleIconFile</key><string>TouchLink</string>
+    <key>NSLocationUsageDescription</key>
+    <string>TouchLink uses an approximate location to show distance when both people opt in.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>TouchLink uses an approximate location to show distance when both people opt in.</string>
     <key>NSAppTransportSecurity</key>
     <dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict>

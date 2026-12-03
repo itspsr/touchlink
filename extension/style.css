@@ -36,3 +36,11 @@ button:disabled{opacity:.45;cursor:default}
 .popup{min-width:235px;min-height:unset;padding:17px}
 .popup p{font-size:.84rem;margin:7px 0 12px}
 @media(max-width:720px){.workspace{grid-template-columns:1fr}#pad{height:230px}.intro{margin-top:30px}}
+#peer-card{padding:11px 12px;border:1px solid #4a4063;background:linear-gradient(115deg,#262139,#15283a);border-radius:11px;display:grid;gap:3px}
+#distance,#location-status,.gesture-hint{font-size:.78rem;color:var(--muted)}
+#location-status:empty{display:none}
+.gesture-hint{margin-top:10px}
+.tag{position:absolute;top:20px;left:50%;transform:translateX(-50%);padding:2px 7px;border-radius:8px;background:#111326;color:#fff;border:1px solid #5a4b72;white-space:nowrap;font-size:.7rem;font-weight:700}
+#heart{position:absolute;top:48%;left:50%;font-size:65px;pointer-events:none;filter:drop-shadow(0 0 24px #f772a9ad);animation:heartbeat 1.2s both}
+@keyframes heartbeat{0%{transform:translate(-50%,-25%) scale(.4);opacity:0}25%{transform:translate(-50%,-50%) scale(1.2);opacity:1}56%{transform:translate(-50%,-58%) scale(1)}100%{transform:translate(-50%,-100%) scale(.95);opacity:0}}
+@media(prefers-reduced-motion:reduce){#heart{animation:none;transform:translate(-50%,-50%)}}

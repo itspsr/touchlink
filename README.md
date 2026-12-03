@@ -10,7 +10,7 @@ TouchLink is an open-source macOS menu-bar app for sharing Force Touch trackpad 
 
 ## Browser companions
 
-Try the [live demo](https://itspsr.github.io/touchlink/companion/) and drag on the touchpad. It works locally without an extension or relay. To pair, open the companion tab, enter your relay URL and choose **Create room** or **Join room**. Turn on **Send touch** to share drags in the pad. The companion has no website content scripts or browsing permissions.
+Try the [live demo](https://itspsr.github.io/touchlink/companion/) and drag on the touchpad. It works locally without an extension or relay. To pair, open the companion tab, enter your relay URL and choose **Create room** or **Join room**. Turn on **Send touch** to share drags in the pad. The companion has no website content scripts or browsing permissions. Chrome requests optional geolocation permission when you turn on location sharing.
 
 ### Chrome
 
@@ -26,7 +26,18 @@ Try the [live demo](https://itspsr.github.io/touchlink/companion/) and drag on t
 
 These packages are development installs. The browser companion draws the incoming dot and can send its own drag events to another browser or the Mac app. To feel taps, use the Mac app on a Force Touch MacBook and keep a finger on its trackpad.
 
+## Names, distance and hearts
+
+- Enter a **Display name**. The session shows who is connected, and the browser dots carry their names. The macOS floating label identifies the sender.
+- Turn on **Share approximate location** on both devices to see the straight-line distance. Clients round coordinates before sending them to the relay. The relay holds those coordinates in memory for the connected client and returns only the rounded distance to their peer. Turn sharing off to remove your coordinates from the session.
+- With **Send touch** enabled, tap three times quickly without dragging. A heart appears for both people. A receiving Mac requests three preset pulses when a finger is on its trackpad. The browser displays the heart. The local demo also works without a peer.
+- Use the updated relay for these features. Earlier relays continue to handle basic touch sharing.
+
 ## Demo gallery
+
+![Premium session interface showing Asha, approximate distance, and a triple-tap heart](docs/images/heart-session.webp)
+
+*Browser capture with sample names and test locations.*
 
 ![Animated walkthrough of the local demo, room pairing and mutual touch](docs/demo.gif)
 
@@ -131,7 +142,7 @@ The relay stores room membership and recent onset times in memory. It forwards v
 
 ```sh
 docker load -i touchlink-relay-linux-amd64.tar.gz
-docker run --rm -p 127.0.0.1:8080:8080 touchlink-relay:0.1.0
+docker run --rm -p 127.0.0.1:8080:8080 touchlink-relay:0.2.0
 ```
 
 [MIT license](LICENSE)
