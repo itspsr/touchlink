@@ -1,12 +1,30 @@
-<p align="center"><img src="docs/logo.png" width="100" alt="TouchLink logo"></p>
+<p align="center">
+  <img src="docs/logo.png" width="96" alt="TouchLink interlocking mint and lilac logo">
+</p>
 
 # TouchLink — Remote trackpad haptics for macOS
 
-[Try the live browser demo](https://itspsr.github.io/touchlink/companion/) · [Download packages](https://github.com/itspsr/touchlink/actions/workflows/build.yml) · [Browser installation](#browser-companions)
+TouchLink is an **open-source macOS menu-bar app** for sharing live touch position and Force Touch trackpad haptics over the internet. Pair two people with a six-character room code, see each other’s named touch dots, and send a heart with three quick taps. Join from the native Mac app, TouchLink Cloud, or the Chrome and Safari companion extensions.
 
-TouchLink is an open-source macOS menu-bar app for sharing Force Touch trackpad taps over the internet. Two people enter a six-character room code and see each other's touch position live. The Chrome and Safari companions let another device join from a browser and send its own touch position. The native Mac app requests physical haptics on a supported trackpad.
+[Open TouchLink Cloud](https://itspsr.github.io/touchlink/cloud/) · [Download builds](https://github.com/itspsr/touchlink/actions/workflows/build.yml) · [Install the Mac app](#install-touchlink-for-macos) · [Deploy the relay](#pair-two-macs-over-the-internet)
 
-![TouchLink hero artwork showing graphite trackpads](docs/images/hero.webp)
+## Triple-tap heart gesture ❤️
+
+![TouchLink showing a large pink triple-tap heart, connected peer Asha, and an approximate distance](docs/images/heart-session.webp)
+
+*Actual browser capture with sample names and test locations.*
+
+1. **Try it solo.** Open [TouchLink Cloud](https://itspsr.github.io/touchlink/cloud/) and tap the web touchpad three times quickly without dragging. The heart appears in the local demo.
+2. **Send it to a peer.** Join the same room, enable **Send touch**, and triple-tap. The heart appears for both people.
+3. **Feel it on a Mac.** On the receiving Mac, keep a finger on a supported Force Touch trackpad with **Mute haptics** off. The native app requests three preset haptic pulses.
+
+## Choose how to connect
+
+| Client | Install | Receive |
+| --- | --- | --- |
+| **TouchLink Cloud** | Open the browser link | Live named dot and heart |
+| **Chrome / Safari companion** | Load the extension package | Live named dot and heart |
+| **TouchLink for macOS** | Open the menu-bar app on macOS 13+ | Floating peer label, heart, and preset trackpad haptics |
 
 ## Cloud browser rooms
 
@@ -32,18 +50,13 @@ Try the [live demo](https://itspsr.github.io/touchlink/companion/) and drag on t
 
 These packages are development installs. The browser companion draws the incoming dot and can send its own drag events to another browser or the Mac app. To feel taps, use the Mac app on a Force Touch MacBook and keep a finger on its trackpad.
 
-## Names, distance and hearts
+## Live touch dots, names and approximate distance
 
-- Enter a **Display name**. The session shows who is connected, and the browser dots carry their names. The macOS floating label identifies the sender.
-- Turn on **Share approximate location** on both devices to see the straight-line distance. Clients round coordinates before sending them to the relay. The relay holds those coordinates in memory for the connected client and returns only the rounded distance to their peer. Turn sharing off to remove your coordinates from the session.
-- With **Send touch** enabled, tap three times quickly without dragging. A heart appears for both people. A receiving Mac requests three preset pulses when a finger is on its trackpad. The browser displays the heart. The local demo also works without a peer.
-- Use the updated relay for these features. Earlier relays continue to handle basic touch sharing.
+- Set a **Display name** to identify your dot and your session.
+- Enable **Share approximate location** on both devices to see a rounded straight-line distance. The relay receives coarse coordinates and returns only the distance to each peer. Turning sharing off clears your coordinates from the current session.
+- Both people can touch the pad together to trigger the mutual-touch accent. Use the updated relay for display names, distance, and hearts.
 
 ## Demo gallery
-
-![Premium session interface showing Asha, approximate distance, and a triple-tap heart](docs/images/heart-session.webp)
-
-*Browser capture with sample names and test locations.*
 
 ![Animated walkthrough of the local demo, room pairing and mutual touch](docs/demo.gif)
 
@@ -55,9 +68,9 @@ These packages are development installs. The browser companion draws the incomin
 
 ![Illustration showing the browser sending touch positions to the macOS app](docs/images/browser-to-mac.webp)
 
-## Install and try on one Mac
+## Install TouchLink for macOS
 
-1. Use macOS 13 or newer on a MacBook with a built-in Force Touch trackpad. Install Xcode 15 or newer and launch it once to finish setup.
+1. Use macOS 13 or newer on a MacBook with a built-in Force Touch trackpad. For source builds, install Xcode 15 or newer and launch it once to finish setup.
 2. Download **TouchLink-macos-26** or **TouchLink-macos-15** from the latest successful [build](https://github.com/itspsr/touchlink/actions/workflows/build.yml), extract the inner ZIP, and open **TouchLink.app**. To build from source instead, clone the project and run:
 
    ```sh
@@ -151,4 +164,6 @@ docker load -i touchlink-relay-linux-amd64.tar.gz
 docker run --rm -p 127.0.0.1:8080:8080 touchlink-relay:0.2.0
 ```
 
-[MIT license](LICENSE)
+## License
+
+TouchLink is distributed under the [MIT license](LICENSE).
