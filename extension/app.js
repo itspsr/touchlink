@@ -34,6 +34,7 @@ let target;
 let room;
 let privateRoom = false;
 let inviteKey;
+let pendingInvite;
 let connectionId = 0;
 let locationRequest = 0;
 let coarsePosition;
@@ -413,7 +414,9 @@ function connect(create, capability = null, createPrivate = false) {
 
 byId('create').addEventListener('click', () => connect(true));
 byId('private-create').addEventListener('click', () => connect(true, null, true));
-byId('join').addEventListener('click', () => connect(false));
+byId('join').addEventListener('click', () => {
+  if (connect(false, pendingInvite)) pendingInvite = undefined;
+});
 byId('demo').addEventListener('click', showDemo);
 byId('copy').addEventListener('click', async () => {
   try {
@@ -441,21 +444,20 @@ inviteButton.addEventListener('click', async () => {
 if (cloud) {
   document.title = 'TouchLink Cloud · Remote touch room';
   byId('page-title').textContent = 'TouchLink Cloud';
-  if (location.hash && !activities.startSpecial(location.hash)) {
+  function applyRoomLink() {
+    if (!location.hash || activities.startSpecial(location.hash)) return;
     const params = new URLSearchParams(location.hash.slice(1));
     const privateEndpoint = secureRelay(params.get('relay'));
     const capability = params.get('invite');
     const privateValid = privateEndpoint && typeof capability === 'string' && /^[\w-]{24}$/.test(capability);
     const invitation = readInvite(location.hash);
     history.replaceState(null, '', location.pathname + location.search);
+    pendingInvite = undefined;
     inviteNotice.hidden = false;
     if (privateValid) {
       relay.value = privateEndpoint;
+      pendingInvite = capability;
       inviteNotice.textContent = 'Private invite ready. Select Join room to ask the host.';
-      byId('join').addEventListener('click', event => {
-        event.stopImmediatePropagation();
-        connect(false, capability);
-      }, { capture: true, once: true });
     } else if (params.has('add') && privateEndpoint) {
       relay.value = privateEndpoint;
       inviteNotice.hidden = true;
@@ -469,5 +471,7 @@ if (cloud) {
       inviteNotice.textContent = 'Invalid invite. Enter a relay URL and room code to continue.';
     }
   }
+  window.addEventListener('hashchange', applyRoomLink);
+  applyRoomLink();
 }
 window.addEventListener('pagehide', disconnect);

@@ -25,6 +25,7 @@ jobs:
           path: dist/TouchLink-macOS.zip
   ios:
     runs-on: macos-26
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
@@ -33,6 +34,14 @@ jobs:
           xcodegen generate
           xcodebuild -project TouchLinkiOS.xcodeproj -scheme TouchLinkiOS -destination 'generic/platform=iOS Simulator' -derivedDataPath phone-build CODE_SIGNING_ALLOWED=NO build
           zip -qr TouchLink-iOS.zip App Widget project.yml TouchLinkiOS.xcodeproj
+      - name: Launch the iPhone app in Simulator
+        run: |
+          device="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for runtime, devices in json.load(sys.stdin)["devices"].items() if ".iOS-" in runtime for d in devices if d["name"].startswith("iPhone")))')"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" ios/phone-build/Build/Products/Debug-iphonesimulator/TouchLinkiOS.app
+          xcrun simctl launch "$device" io.github.itspsr.touchlink.ios
+          xcrun simctl shutdown "$device"
       - uses: actions/upload-artifact@v4
         with:
           name: TouchLink-iOS-Xcode
