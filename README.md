@@ -96,6 +96,11 @@ The relay stores room membership and recent onset times in memory. It forwards v
 
 ## Packages
 
-The macOS build workflow produces a universal app ZIP. A `v*` tag publishes a prerelease ZIP and a versioned GHCR relay image after the builds pass. Successful main builds publish an edge relay image to GHCR. You can also build the relay image directly from its Dockerfile.
+[GitHub Actions](https://github.com/itspsr/touchlink/actions) produces a universal macOS app ZIP and a Linux amd64 relay image archive. A `v*` tag attaches both packages to a prerelease after the builds pass. Unzip the relay artifact download, then load and run the image:
+
+```sh
+docker load -i touchlink-relay-linux-amd64.tar.gz
+docker run --rm -p 127.0.0.1:8080:8080 touchlink-relay:0.1.0
+```
 
 [MIT license](LICENSE)

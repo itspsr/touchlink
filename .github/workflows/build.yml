@@ -35,7 +35,13 @@ jobs:
           node-version: '24'
       - run: npm ci
       - run: npm test
-      - run: docker build -t touchlink-relay .
+      - run: |
+          docker build -t touchlink-relay:0.1.0 .
+          docker save touchlink-relay:0.1.0 | gzip > touchlink-relay-linux-amd64.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TouchLink-relay-linux-amd64
+          path: relay/touchlink-relay-linux-amd64.tar.gz
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [macos, relay]
@@ -48,24 +54,10 @@ jobs:
         with:
           name: TouchLink-macos-15
           path: release
-      - run: gh release create "$GITHUB_REF_NAME" release/TouchLink-macOS.zip --verify-tag --prerelease --generate-notes
+      - uses: actions/download-artifact@v4
+        with:
+          name: TouchLink-relay-linux-amd64
+          path: release
+      - run: gh release create "$GITHUB_REF_NAME" release/* --verify-tag --prerelease --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
-  publish-relay:
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
-    needs: relay
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          image="ghcr.io/$GITHUB_REPOSITORY_OWNER/touchlink-relay"
-          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          tag="$GITHUB_REF_NAME"
-          if [[ "$tag" == "main" ]]; then tag="edge"; fi
-          docker build -t "$image:$tag" relay
-          docker push "$image:$tag"
-        env:
-          GHCR_TOKEN: ${{ github.token }}
