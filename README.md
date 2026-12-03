@@ -26,6 +26,25 @@ TouchLink is an **open-source macOS menu-bar app** for sharing live touch positi
 | **Chrome / Safari companion** | Load the extension package | Live named dot and heart |
 | **TouchLink for macOS** | Open the menu-bar app on macOS 13+ | Floating peer label, heart, and preset trackpad haptics |
 
+## New in v0.3.0
+
+Open the **Room activities** panel under the browser touchpad.
+
+| Activity | How to use it |
+| --- | --- |
+| Draw together | Enable **Draw together** to see fading strokes from both touch positions. |
+| Hold hands | Keep touching both pads for about 400 ms. A ring appears between the named touch points. |
+| Tap rhythm | Select **Record**, tap the pad or **Tap beat**, then stop and send up to eight beats. |
+| Save a heartbeat | Save a recorded rhythm in your browser and replay it locally or send it in a room. |
+| Livestream hearts | Create audience links in a room. Share the viewer link and add the overlay link as a browser source. Audience members cannot join the private room through these links. The relay limits heart traffic. |
+| Heart for later | Enter a secure relay, add an optional note, and share the one-time link. Hearts expire after 24 hours. |
+| Gesture packs | Select Greetings or Playful for double taps and long presses. Triple-tap heart still works. |
+| Shared focus room | Enable Focus mode to quiet effects and tap **Check in** when you want to send a short signal. |
+
+Use the updated v0.3 relay for network features. The Mac app receives rhythms and gesture presets when a finger is resting on a compatible trackpad. Recording and livestream controls are in the browser.
+
+Offline hearts are kept in relay memory by default. Set `TOUCHLINK_HEART_STORE` to a writable JSON file on a persistent volume to keep unopened hearts across relay restarts. Run only one relay process per store. Anyone with the one-time link can redeem that note.
+
 ## Cloud browser rooms
 
 Open [TouchLink Cloud](https://itspsr.github.io/touchlink/cloud/) from a regular browser or inside a cloud-hosted browser session. Enter your public `wss://` relay URL, choose **Create room**, then **Copy room invite**. The invite opens the browser UI with the relay and room code filled in. Your peer confirms the endpoint and selects **Join room**. Share links privately and keep the host tab open while the peer joins. The invite carries only the relay URL and room code in its URL fragment. It does not accept relay URLs with embedded credentials or query parameters.
@@ -161,7 +180,7 @@ The relay stores room membership and recent onset times in memory. It forwards v
 
 ```sh
 docker load -i touchlink-relay-linux-amd64.tar.gz
-docker run --rm -p 127.0.0.1:8080:8080 touchlink-relay:0.2.0
+docker run --rm -p 127.0.0.1:8080:8080 touchlink-relay:0.3.0
 ```
 
 ## License

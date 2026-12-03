@@ -13,6 +13,8 @@ struct Wire: Codable {
     var lat: Double? = nil
     var lon: Double? = nil
     var distanceKm: Int? = nil
+    var gesture: String? = nil
+    var delays: [Int]? = nil
     var error: String? = nil
 }
 

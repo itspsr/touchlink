@@ -26,7 +26,7 @@ jobs:
       - run: |
           mkdir -p site/companion site/cloud
           cp -R docs/. site/
-          cp extension/{index.html,app.js,invite.js,style.css} site/companion/
+          cp extension/{index.html,app.js,invite.js,activities.js,style.css} site/companion/
           cp -R extension/icons site/companion/
           cp -R site/companion/. site/cloud/
       - uses: actions/upload-pages-artifact@v3

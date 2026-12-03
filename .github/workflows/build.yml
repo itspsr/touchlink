@@ -29,6 +29,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           node --check extension/app.js
+          node --check extension/activities.js
           node --check extension/popup.js
           cd extension
           zip -q -r ../TouchLink-Chrome.zip .
@@ -64,8 +65,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: |
-          docker build -t touchlink-relay:0.2.0 .
-          docker save touchlink-relay:0.2.0 | gzip > touchlink-relay-linux-amd64.tar.gz
+          docker build -t touchlink-relay:0.3.0 .
+          docker save touchlink-relay:0.3.0 | gzip > touchlink-relay-linux-amd64.tar.gz
       - uses: actions/upload-artifact@v4
         with:
           name: TouchLink-relay-linux-amd64

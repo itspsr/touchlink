@@ -46,3 +46,23 @@ button:disabled{opacity:.45;cursor:default}
 @media(prefers-reduced-motion:reduce){#heart{animation:none;transform:translate(-50%,-50%)}}
 
 #pad:has(#heart:not([hidden])) #hint{visibility:hidden}
+.activities{margin-top:18px}
+.activity-options{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.activities details{border-top:1px solid var(--line);padding:10px 0}
+.activities summary{cursor:pointer;font-weight:650}
+.activities details input,.activities details button{margin-top:8px}
+#trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#activity-pulse,#hold-ring{position:absolute;z-index:2;pointer-events:none}
+#activity-pulse{font-size:54px;color:var(--mint);filter:drop-shadow(0 0 18px #88f5d3)}
+#hold-ring{width:70px;height:70px;border:3px solid var(--mint);border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 24px var(--mint),inset 0 0 20px #bb9cff}
+#pad.holding .point{opacity:.35}
+.quiet-session #activity-pulse{font-size:22px;filter:none}
+.quiet-session #heart{animation:none;transform:translate(-50%,-50%)}
+.special-session main{display:none}
+#special-session{margin:8vh auto;text-align:center;max-width:520px}
+#special-session button{margin-top:16px}
+#stream-heart{font-size:clamp(50px,15vw,180px)}
+.overlay-session,.overlay-session #special-session{background:transparent;border:0}
+.overlay-session #special-title,.overlay-session #special-info{font-size:1rem}
+.overlay-session #special-session:has(#stream-heart:not([hidden])) h1{visibility:hidden}
+.activities select{margin-top:6px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px;max-width:100%}

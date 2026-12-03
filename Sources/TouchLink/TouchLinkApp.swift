@@ -151,6 +151,22 @@ final class TouchLinkModel: ObservableObject {
             }
         case "heart":
             showHeart(at: now, from: loopback ? ownName : peerName, play: true)
+        case "rhythm":
+            if peers == 2, let delays = event.delays {
+                haptics.pattern(delays, now: now)
+                showHeart(at: now, from: peerName, play: false, mark: "♪")
+            }
+        case "reaction":
+            guard peers == 2 else { return }
+            switch event.gesture {
+            case "wave": haptics.pattern([0, 170], now: now, preset: .alignment)
+            case "sparkle": haptics.pattern([0, 125, 125], now: now, preset: .levelChange)
+            case "high-five": haptics.pattern([0], now: now, preset: .levelChange)
+            case "check-in": haptics.pattern([0], now: now)
+            default: return
+            }
+            let icons = ["wave": "👋", "sparkle": "✨", "high-five": "🙌"]
+            showHeart(at: now, from: peerName, play: false, mark: icons[event.gesture ?? ""] ?? "●")
         case "touch":
             guard let sample = Sample(event) else { return }
             remote = sample
@@ -177,9 +193,9 @@ final class TouchLinkModel: ObservableObject {
         else if peers == 2 { network.send(Wire(type: "end")) }
     }
 
-    private func showHeart(at now: Double, from name: String, play: Bool) {
+    private func showHeart(at now: Double, from name: String, play: Bool, mark: String = "❤️") {
         heartUntil = now + 1.2
-        dot.showHeart(true, at: remote, name: name)
+        dot.showHeart(true, at: remote, name: name, mark: mark)
         if play { haptics.heart(now: now) }
     }
 

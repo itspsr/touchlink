@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
+import { gestures, offlineMessages, token, validToken } from './messages.mjs';
 import { WebSocket, WebSocketServer } from 'ws';
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -81,7 +82,7 @@ export class RoomManager {
     if (!room || room.size !== 2) return;
     const peer = [...room].find(member => member !== socket);
     send(peer, message);
-    if (message.type === 'heart') return;
+    if (['heart', 'reaction', 'rhythm'].includes(message.type)) return;
     if (message.type === 'end') {
       socket.onset = null;
       socket.lastTouch = -Infinity;
@@ -106,9 +107,12 @@ function send(socket, message) {
   socket.send(JSON.stringify(message));
 }
 
-export function buildServer() {
+export function buildServer({ heartStore = process.env.TOUCHLINK_HEART_STORE } = {}) {
   const rooms = new RoomManager();
+  const streams = new Map();
+  const offline = offlineMessages(heartStore);
   const http = createServer((request, response) => {
+    if (['/hearts/create', '/hearts/open'].includes(request.url)) return void offline(request, response);
     const ok = request.url === '/health';
     response.writeHead(ok ? 200 : 404, { 'Content-Type': 'text/plain' });
     response.end(ok ? 'ok' : 'not found');
@@ -133,6 +137,12 @@ export function buildServer() {
     socket.on('close', () => {
       clearTimeout(joinDeadline);
       rooms.leave(socket);
+      if (socket.stream) {
+        const stream = streams.get(socket.stream);
+        streams.delete(socket.stream);
+        for (const member of stream?.members ?? []) member.close(1000, 'Stream ended');
+      }
+      if (socket.audience) streams.get(socket.audience)?.members.delete(socket);
     });
     socket.on('message', (bytes, binary) => {
       const now = performance.now();
@@ -143,7 +153,32 @@ export function buildServer() {
       let data;
       try { data = JSON.parse(bytes.toString()); } catch { return; }
       if (!data || typeof data !== 'object') return;
+      if (socket.audience) {
+        const stream = streams.get(socket.audience);
+        if (socket.viewer && stream && data.type === 'cheer' &&
+            now - (stream.last ?? -Infinity) >= 450 &&
+            now - (socket.lastCheer ?? -Infinity) >= 2000) {
+          socket.lastCheer = stream.last = now;
+          send(stream.owner, { type: 'stream-heart' });
+          for (const member of stream.members) if (!member.viewer) send(member, { type: 'stream-heart' });
+        }
+        return;
+      }
       if (!socket.code) {
+        if (data.type === 'watch' && validToken(data.key)) {
+          const stream = streams.get(data.key);
+          if (!stream || stream.members.size >= 100) {
+            send(socket, { type: 'error', error: 'Stream unavailable' });
+            socket.close(1008);
+            return;
+          }
+          clearTimeout(joinDeadline);
+          socket.audience = data.key;
+          socket.viewer = data.viewer === true;
+          stream.members.add(socket);
+          send(socket, { type: 'watching' });
+          return;
+        }
         if (data.type !== 'create' && data.type !== 'join') return;
         const code = data.type === 'create' ? rooms.create() : data.code;
         const error = typeof code === 'string' && validCode.test(code)
@@ -151,6 +186,26 @@ export function buildServer() {
         if (error) send(socket, { type: 'error', error });
         clearTimeout(joinDeadline);
         if (error) socket.close(1008, error);
+        return;
+      }
+      if (data.type === 'stream-create') {
+        if (!socket.stream) {
+          socket.stream = token();
+          streams.set(socket.stream, { owner: socket, members: new Set() });
+        }
+        send(socket, { type: 'stream-ready', key: socket.stream });
+        return;
+      }
+      if (data.type === 'reaction' || data.type === 'rhythm') {
+        if (now - (socket.lastExtra ?? -Infinity) < 900) return;
+        const delays = data.delays;
+        const validRhythm = Array.isArray(delays) && delays.length >= 1 && delays.length <= 8 &&
+          delays[0] === 0 && delays.slice(1).every(n => Number.isInteger(n) && n >= 125 && n <= 1000);
+        if (data.type === 'reaction' ? gestures.has(data.gesture) : validRhythm) {
+          socket.lastExtra = now;
+          rooms.relay(socket, data.type === 'reaction'
+            ? { type: 'reaction', gesture: data.gesture } : { type: 'rhythm', delays }, now);
+        }
         return;
       }
       if (data.type === 'profile') {

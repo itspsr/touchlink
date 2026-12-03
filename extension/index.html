@@ -21,6 +21,9 @@
       <section class="surface">
         <div class="bar"><h2>Touchpad</h2><span id="status" role="status" aria-live="polite">Local demo</span></div>
         <div id="pad" tabindex="0" aria-label="Touchpad. Drag, or hold an arrow key to move the touch point.">
+          <canvas id="trail" aria-hidden="true"></canvas>
+          <span id="hold-ring" aria-label="Holding hands" hidden></span>
+          <span id="activity-pulse" aria-live="polite" hidden></span>
           <span id="local" class="point local" hidden><span class="tag" id="local-tag">You</span></span>
           <span id="peer" class="point remote" hidden><span class="tag" id="peer-tag">Peer</span></span>
           <span id="heart" role="status" aria-live="polite" hidden>❤️</span>
@@ -48,6 +51,52 @@
         <button id="demo" type="button" class="quiet" disabled>Disconnect and try local demo</button>
       </section>
     </div>
+    <section class="activities">
+      <h2>Room activities</h2>
+      <div class="activity-options">
+        <label class="toggle"><input id="draw-mode" type="checkbox"> Draw together</label>
+        <label class="toggle"><input id="focus-mode" type="checkbox"> Focus mode</label>
+      </div>
+      <label for="gesture-pack">Touchpad gestures</label>
+      <select id="gesture-pack">
+        <option value="classic">Classic · triple-tap heart</option>
+        <option value="greetings">Greetings · double-tap wave, long-press sparkle</option>
+        <option value="playful">Playful · double-tap high five, long-press sparkle</option>
+      </select>
+      <p>Hold your touch on both devices to see the shared ring.</p>
+      <div class="activity-options">
+        <button class="secondary" data-reaction="wave">👋 Wave</button>
+        <button class="secondary" data-reaction="sparkle">✨ Sparkle</button>
+        <button class="secondary" data-reaction="high-five">🙌 High five</button>
+        <button class="secondary" data-reaction="check-in">Check in</button>
+      </div>
+      <details>
+        <summary>Tap rhythm and saved heartbeat</summary>
+        <div class="activity-options">
+          <button id="rhythm-record">Record</button><button id="rhythm-beat" disabled>Tap beat</button>
+          <button id="rhythm-send" disabled>Send rhythm</button><button id="rhythm-save" disabled>Save heartbeat</button>
+          <button id="rhythm-replay" disabled>Replay saved</button>
+        </div>
+      </details>
+      <details>
+        <summary>Send a heart for later</summary>
+        <label for="offline-note">Optional note</label>
+        <input id="offline-note" maxlength="160" placeholder="A note for them">
+        <button id="offline-create">Create one-time heart link</button>
+        <input id="offline-link" readonly aria-label="Offline heart link" data-select-link hidden>
+      </details>
+      <details>
+        <summary>Livestream hearts</summary>
+        <button id="stream-create">Create audience links</button>
+        <input id="viewer-link" readonly aria-label="Viewer link" data-select-link hidden>
+        <input id="overlay-link" readonly aria-label="Overlay link" data-select-link hidden>
+      </details>
+      <p id="activity-status" role="status"></p>
+    </section>
   </main>
+  <section id="special-session" hidden>
+    <h1 id="special-title"></h1><p id="special-info"></p>
+    <button id="special-action" hidden></button><span id="stream-heart" aria-live="polite" hidden>❤️</span>
+  </section>
 </body>
 </html>

@@ -127,3 +127,69 @@ test('profiles expose coarse distance only with mutual sharing and forward heart
   send(a, { type: 'heart', hidden: 'stripped' });
   assert.deepEqual(await heart, { type: 'heart' });
 });
+
+test('room activities deliver rhythms and isolate livestream viewers', { timeout: 5000 }, async t => {
+  const relay = buildServer();
+  t.after(() => relay.close());
+  relay.http.listen(0, '127.0.0.1');
+  await once(relay.http, 'listening');
+  const url = 'ws://127.0.0.1:' + relay.http.address().port + '/ws';
+  const [owner, peer, viewer, overlay] = Array.from({ length: 4 }, () => new WebSocket(url));
+  await Promise.all([owner, peer, viewer, overlay].map(socket => once(socket, 'open')));
+  const send = (socket, data) => socket.send(JSON.stringify(data));
+  const next = async socket => JSON.parse((await once(socket, 'message'))[0]);
+  send(owner, { type: 'create' });
+  const { code } = await next(owner);
+  const joined = Promise.all([next(owner), next(peer)]);
+  send(peer, { type: 'join', code });
+  await joined;
+
+  send(owner, { type: 'rhythm', delays: [0, 10] });
+  send(owner, { type: 'rhythm', delays: [0, 200, 350] });
+  assert.deepEqual(await next(peer), { type: 'rhythm', delays: [0, 200, 350] });
+  send(peer, { type: 'reaction', gesture: 'check-in' });
+  assert.deepEqual(await next(owner), { type: 'reaction', gesture: 'check-in' });
+
+  send(owner, { type: 'stream-create' });
+  const { key } = await next(owner);
+  assert.match(key, /^[\w-]{24}$/);
+  send(viewer, { type: 'watch', key, viewer: true });
+  send(overlay, { type: 'watch', key });
+  assert.equal((await next(viewer)).type, 'watching');
+  assert.equal((await next(overlay)).type, 'watching');
+  const hearts = Promise.all([next(owner), next(overlay)]);
+  send(viewer, { type: 'join', code });
+  send(viewer, { type: 'cheer' });
+  assert.deepEqual(await hearts, [{ type: 'stream-heart' }, { type: 'stream-heart' }]);
+  const closed = Promise.all([once(overlay, 'close'), once(viewer, 'close')]);
+  owner.close();
+  await closed;
+});
+
+test('offline heart survives restart with storage and redeems exactly once', { timeout: 4500 }, async t => {
+  const { mkdtemp, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const directory = await mkdtemp(join(tmpdir(), 'touchlink-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const heartStore = join(directory, 'hearts.json');
+  let relay;
+  t.after(() => relay?.close());
+  async function start() {
+    relay = buildServer({ heartStore });
+    relay.http.listen(0, '127.0.0.1');
+    await once(relay.http, 'listening');
+  }
+  const post = (type, payload) => fetch('http://127.0.0.1:' + relay.http.address().port + '/hearts/' + type, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+  });
+  await start();
+  const created = await post('create', { note: 'For later' });
+  assert.equal(created.status, 201);
+  const { key } = await created.json();
+  await relay.close();
+  await start();
+  const responses = await Promise.all([post('open', { key }), post('open', { key })]);
+  assert.deepEqual(responses.map(r => r.status).sort(), [200, 404]);
+  assert.deepEqual(await responses.find(r => r.ok).json(), { note: 'For later' });
+});

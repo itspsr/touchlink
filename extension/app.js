@@ -1,3 +1,4 @@
+import { setupActivities } from './activities.js';
 import { createInvite, readInvite } from './invite.js';
 
 const byId = id => document.getElementById(id);
@@ -35,6 +36,7 @@ let locationRequest = 0;
 let coarsePosition;
 let heartTimer;
 let tapStart = null;
+let doubleTapTimer;
 let taps = [];
 let lastHeart = -Infinity;
 const displayName = byId('name');
@@ -45,6 +47,21 @@ const directions = new Map([
   ['ArrowUp', [0, 0.04]], ['ArrowDown', [0, -0.04]]
 ]);
 const setStatus = value => { byId('status').textContent = value; };
+const activities = setupActivities({
+  endpoint: () => target || relay.value,
+  canHold: () => localDemo || (peers === 2 && share.checked),
+  send(packet, message = 'Enable Send touch and connect a peer') {
+    if (localDemo && packet.type !== 'stream-create') return true;
+    if (socket?.readyState === WebSocket.OPEN &&
+        (packet.type === 'stream-create' ? peers > 0 : (peers === 2 && share.checked))) {
+      socket.send(JSON.stringify(packet));
+      return true;
+    }
+    byId('activity-status').textContent = message;
+    return false;
+  }
+});
+
 function sendProfile() {
   const name = displayName.value.trim() || 'Guest';
   byId('local-tag').textContent = name;
@@ -74,6 +91,13 @@ function showHeart() {
 function registerTap() {
   const now = performance.now();
   const start = tapStart;
+  clearTimeout(doubleTapTimer);
+  if (start && lastPointer && now - start.at >= 650 &&
+      Math.hypot(start.x - lastPointer.x, start.y - lastPointer.y) <= 0.075) {
+    taps = [];
+    activities.gesture('hold');
+    return;
+  }
   if (!start || !lastPointer || now - start.at > 220 ||
       Math.hypot(start.x - lastPointer.x, start.y - lastPointer.y) > 0.09) {
     taps = [];
@@ -81,6 +105,12 @@ function registerTap() {
   }
   taps = taps.filter(time => now - time <= 650);
   taps.push(now);
+  if (taps.length === 2) {
+    doubleTapTimer = setTimeout(() => {
+      taps = [];
+      activities.gesture('double');
+    }, Math.max(0, 660 - (now - taps[0])));
+  }
   if (taps.length < 3) return;
   taps = [];
   if (now - lastHeart < 900) return;
@@ -127,6 +157,7 @@ locationToggle.addEventListener('change', async () => {
 const unit = value => Math.max(0, Math.min(1, value));
 
 function dot(id, sample) {
+  activities.sample(id, sample);
   const marker = byId(id);
   marker.hidden = !sample;
   if (sample) {
@@ -178,6 +209,7 @@ function samplePointer(event) {
 
 function startContact(id, sample) {
   active = id;
+  activities.addTap();
   lastPointer = sample;
   byId('hint').hidden = true;
   dot('local', sample);
@@ -233,6 +265,8 @@ share.addEventListener('change', () => { if (!share.checked) stopContact(); });
 
 function disconnect() {
   stopContact();
+  activities.reset();
+  clearTimeout(doubleTapTimer);
   clearTimeout(retry);
   clearTimeout(mutualTimer);
   clearTimeout(heartTimer);
@@ -285,6 +319,7 @@ function openSocket(id) {
         [packet.x, packet.y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)) showPeer(packet);
     if (packet.type === 'end') showPeer(null);
     if (packet.type === 'peer' && peers === 2) peerProfile(packet.name || 'Guest', packet.distanceKm);
+    if (packet.type === 'stream-ready' || packet.type === 'stream-heart' || peers === 2) activities.receive(packet);
     if (packet.type === 'heart' && peers === 2) showHeart();
     if (packet.type === 'mutual' && peers === 2 && active !== null && share.checked) {
       clearTimeout(mutualTimer);
@@ -365,7 +400,7 @@ inviteButton.addEventListener('click', async () => {
 if (cloud) {
   document.title = 'TouchLink Cloud · Remote touch room';
   byId('page-title').textContent = 'TouchLink Cloud';
-  if (location.hash) {
+  if (location.hash && !activities.startSpecial(location.hash)) {
     const invitation = readInvite(location.hash);
     history.replaceState(null, '', location.pathname + location.search);
     inviteNotice.hidden = false;
