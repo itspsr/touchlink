@@ -22,7 +22,7 @@ typedef struct {
 } TLPrivateContact;
 _Static_assert(sizeof(TLPrivateContact) == 96, "Unexpected contact stride");
 _Static_assert(offsetof(TLPrivateContact, normalized) == 32, "Unexpected position offset");
-_Static_assert(offsetof(TLPrivateContact, density) == 88, "Unexpected density offset");
+_Static_assert(offsetof(TLPrivateContact, density) == 92, "Unexpected density offset");
 
 typedef void (*TLContactCallback)(CFTypeRef, const TLPrivateContact *, size_t, double, size_t);
 static void *framework;
