@@ -42,7 +42,13 @@
         <input id="relay" type="url" placeholder="wss://your-relay.example/ws" spellcheck="false">
         <label for="code">Room code</label>
         <div class="field"><input id="code" maxlength="6" placeholder="6 characters" autocomplete="off" spellcheck="false"><button id="copy" type="button" class="secondary" disabled>Copy</button></div>
-        <div class="actions"><button id="create" type="button">Create room</button><button id="join" type="button" class="secondary">Join room</button></div>
+        <div class="actions"><button id="create" type="button">Create room</button><button id="private-create" type="button" class="secondary">Private room</button><button id="join" type="button" class="secondary">Join room</button></div>
+        <input id="private-link" aria-label="Private invite link" readonly hidden>
+        <button id="private-refresh" class="secondary" hidden>New private invite</button>
+        <div id="admission" hidden>
+          <strong id="admission-name"></strong>
+          <button id="admit-yes">Let them in</button><button id="admit-no" class="secondary">Decline</button>
+        </div>
         <button id="invite" type="button" class="secondary" hidden>Copy room invite</button>
         <input id="invite-link" type="url" readonly aria-label="Room invite link" hidden>
         <label class="toggle"><input id="share" type="checkbox"> Send touch</label>
@@ -51,6 +57,32 @@
         <button id="demo" type="button" class="quiet" disabled>Disconnect and try local demo</button>
       </section>
     </div>
+    <section class="activities">
+      <h2>First touch</h2>
+      <p>Join a room, turn on Send touch, then send a test. On a MacBook, the receiver should rest a finger on the trackpad.</p>
+      <div class="activity-options">
+        <button id="test-send">Send test tap</button><button id="float-pad" class="secondary">Call pad</button>
+      </div>
+      <div id="test-receipt" hidden>
+        <strong>Test tap received. Did you notice it?</strong>
+        <button id="test-yes">Yes</button><button id="test-no" class="secondary">Try again</button>
+      </div>
+      <details open>
+        <summary>Trusted contacts and knocks</summary>
+        <button id="contacts-enable">Enable contacts</button>
+        <button id="pair-contact" hidden></button>
+        <input id="contact-link" readonly aria-label="Contact pairing link" hidden>
+        <label class="toggle"><input id="knock-quiet" type="checkbox" disabled> Do Not Disturb</label>
+        <div id="contacts-list"></div><div id="inbox-list"></div>
+      </details>
+      <details>
+        <summary>Private collection</summary>
+        <button id="collection-drawing">Save latest drawing</button>
+        <button id="collection-rhythm">Save current rhythm</button>
+        <div id="collection-list"></div>
+      </details>
+      <p id="connection-status" role="status"></p>
+    </section>
     <section class="activities">
       <h2>Room activities</h2>
       <div class="activity-options">

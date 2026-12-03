@@ -66,3 +66,8 @@ button:disabled{opacity:.45;cursor:default}
 .overlay-session #special-title,.overlay-session #special-info{font-size:1rem}
 .overlay-session #special-session:has(#stream-heart:not([hidden])) h1{visibility:hidden}
 .activities select{margin-top:6px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px;max-width:100%}
+.call-pad main{width:min(450px,calc(100% - 24px))}
+.call-pad .workspace{grid-template-columns:1fr}
+.call-pad .intro{display:none}
+#admission,#test-receipt{padding:10px;border:1px solid var(--line);border-radius:10px}
+#admission strong,#test-receipt strong{display:block;margin-bottom:7px}

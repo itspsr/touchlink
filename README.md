@@ -26,7 +26,37 @@ TouchLink is an **open-source macOS menu-bar app** for sharing live touch positi
 | **Chrome / Safari companion** | Load the extension package | Live named dot and heart |
 | **TouchLink for macOS** | Open the menu-bar app on macOS 13+ | Floating peer label, heart, and preset trackpad haptics |
 
-## New in v0.3.0
+## TouchLink v0.4
+
+| Feature | Where to use it |
+| --- | --- |
+| One-click rooms | Open the relay's own hosted web UI. Its relay URL fills in automatically. |
+| Private invites | Choose **Private room**, share the link within two minutes, and select **Let them in** when the guest asks. |
+| Trusted contacts and Knock | Enable contacts in the browser, exchange a pairing link, and approve the contact. Send hearts or a knock later. A recipient can accept, decline, or enable Do Not Disturb. |
+| Thinking of you | Use the heart button in the Mac menu bar, send a contact heart from the browser, or add the TouchLink Heart widget to your iPhone Home Screen. The widget opens the app and asks before sending in a connected room. |
+| First touch | Join a room, send a test tap, and wait for the peer to confirm. On Mac, rest a finger on the trackpad. |
+| Collection and call pad | Save a drawing or rhythm from the browser. Each peer can delete their own copy. Open the pad in picture-in-picture where the browser supports it, or use compact layout. |
+| Gesture packs | Triple-tap heart remains available. In the browser, Greetings adds double-tap wave and long-press sparkle, and native Mac receivers use distinct preset patterns. |
+| iPhone companion | Join by code or private invite. Keep the app open for visual feedback and short haptics. |
+
+### Host the relay and browser together
+
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/itspsr/touchlink) uses the included blueprint, or build a combined image from the repository root:
+
+```sh
+docker build -f relay/Hosted.Dockerfile -t touchlink-hosted .
+docker run --rm -p 8080:8080 touchlink-hosted
+```
+
+Expose the service behind HTTPS with WebSocket upgrades at `/ws`, and open its `/cloud/` page. Set the GitHub repository variable `TOUCHLINK_RELAY_URL` to the public WSS URL and redeploy Pages if you want GitHub Pages to prefill that relay too. Without a configured relay, the public demo offers local mode and manual entry.
+
+Contact inboxes work while the recipient is offline. For restart persistence, point `TOUCHLINK_CONTACT_STORE` and `TOUCHLINK_HEART_STORE` at separate files on a writable persistent volume. Browser contact lists and collection copies stay in that browser. Treat contact pairing and private-room URLs as private links.
+
+### Install the iPhone companion
+
+Download **TouchLink-iOS-Xcode** from [GitHub Actions](https://github.com/itspsr/touchlink/actions/workflows/build.yml). Open the generated project, select a signing team for the app and widget, choose your connected iPhone, and run in Xcode. From source, run `xcodegen generate` inside `ios/` before opening the project. The app targets iOS 17 or newer. The simulator can check UI and networking, while physical haptics require an iPhone.
+
+## Room activities
 
 Open the **Room activities** panel under the browser touchpad.
 
@@ -41,7 +71,7 @@ Open the **Room activities** panel under the browser touchpad.
 | Gesture packs | Select Greetings or Playful for double taps and long presses. Triple-tap heart still works. |
 | Shared focus room | Enable Focus mode to quiet effects and tap **Check in** when you want to send a short signal. |
 
-Use the updated v0.3 relay for network features. The Mac app receives rhythms and gesture presets when a finger is resting on a compatible trackpad. Recording and livestream controls are in the browser.
+Use the updated v0.4 relay for network features. The Mac app receives rhythms and gesture presets when a finger is resting on a compatible trackpad. Recording and livestream controls are in the browser.
 
 Offline hearts are kept in relay memory by default. Set `TOUCHLINK_HEART_STORE` to a writable JSON file on a persistent volume to keep unopened hearts across relay restarts. Run only one relay process per store. Anyone with the one-time link can redeem that note.
 
@@ -180,7 +210,7 @@ The relay stores room membership and recent onset times in memory. It forwards v
 
 ```sh
 docker load -i touchlink-relay-linux-amd64.tar.gz
-docker run --rm -p 127.0.0.1:8080:8080 touchlink-relay:0.3.0
+docker run --rm -p 127.0.0.1:8080:8080 touchlink-relay:0.4.0
 ```
 
 ## License

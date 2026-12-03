@@ -20,14 +20,17 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      TOUCHLINK_RELAY_URL: ${{ vars.TOUCHLINK_RELAY_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - run: |
           mkdir -p site/companion site/cloud
           cp -R docs/. site/
-          cp extension/{index.html,app.js,invite.js,activities.js,style.css} site/companion/
+          cp extension/{index.html,app.js,invite.js,activities.js,connections.js,style.css} site/companion/
           cp -R extension/icons site/companion/
+          node -e 'require("node:fs").writeFileSync("site/companion/relay-config.json", JSON.stringify({relay: process.env.TOUCHLINK_RELAY_URL || ""}))'
           cp -R site/companion/. site/cloud/
       - uses: actions/upload-pages-artifact@v3
         with:

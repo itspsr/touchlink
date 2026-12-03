@@ -1,6 +1,6 @@
 {
   "name": "touchlink-relay",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Ephemeral WebSocket relay for remote macOS trackpad haptic taps",
   "type": "module",

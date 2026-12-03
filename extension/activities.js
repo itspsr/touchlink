@@ -25,6 +25,7 @@ export function setupActivities({ send, endpoint, canHold }) {
   let started;
   let lastTap;
   let saved;
+  let drawing = [];
   try {
     const data = JSON.parse(localStorage.getItem('touchlink-rhythm'));
     if (validRhythm(data)) saved = data;
@@ -108,8 +109,17 @@ export function setupActivities({ send, endpoint, canHold }) {
   }
 
   function sample(which, value) {
+    const localWasPresent = !!local;
     if (which === 'local') local = value;
     else peer = value;
+    if (which === 'local' && value && !localWasPresent) drawing = [];
+    if (which === 'local' && value && el('draw-mode').checked) {
+      const last = drawing.at(-1);
+      if (!last || Math.hypot(last[0] - value.x, last[1] - value.y) > 0.018) {
+        drawing.push([Number(value.x.toFixed(3)), Number(value.y.toFixed(3))]);
+        if (drawing.length > 240) drawing.shift();
+      }
+    }
     if (value && el('draw-mode').checked && !el('focus-mode').checked) {
       const points = paths[which];
       const last = points.at(-1);
@@ -290,6 +300,11 @@ export function setupActivities({ send, endpoint, canHold }) {
     },
     sample(which, value) { sample(which, value); requestFrame(); },
     addTap,
+    capture() {
+      const size = Math.min(drawing.length, 24);
+      const points = Array.from({length: size}, (_, i) => drawing[Math.round(i * (drawing.length - 1) / Math.max(1, size - 1))]);
+      return { drawing: points, rhythm: [...rhythm], play };
+    },
     reset() {
       paths.local.length = paths.peer.length = 0;
       local = peer = undefined;

@@ -6,12 +6,15 @@ import SwiftUI
 final class TouchLinkModel: ObservableObject {
     @Published var relay = "ws://127.0.0.1:8080/ws"
     @Published var room = ""
+    @Published var privateInvite = ""
     @Published var status = "Disconnected"
     @Published var displayName = "" { didSet { sendProfile() } }
     @Published var peerName = "No peer connected"
     @Published var distance = "Distance requires both people to share"
     @Published var locationStatus = ""
     @Published var sharesLocation = false { didSet { updateLocation() } }
+    @Published var firstTouchPending = false
+    @Published var firstTouchStatus = ""
     @Published var captureError: String?
     @Published var muted = false
     @Published var sending = false {
@@ -65,6 +68,22 @@ final class TouchLinkModel: ObservableObject {
     }
 
     func connect(create: Bool) {
+        if !create && !privateInvite.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            guard let link = URLComponents(string: privateInvite),
+                  let fragment = link.percentEncodedFragment,
+                  let query = URLComponents(string: "https://example.com/?" + fragment)?.queryItems,
+                  let key = query.first(where: { $0.name == "invite" })?.value,
+                  key.range(of: "^[A-Za-z0-9_-]{24}$", options: .regularExpression) != nil,
+                  let address = query.first(where: { $0.name == "relay" })?.value,
+                  let url = URL(string: address), url.scheme == "wss", url.host != nil,
+                  url.user == nil, url.password == nil, url.query == nil, url.fragment == nil else {
+                status = "Invalid private invite"
+                return
+            }
+            disconnect()
+            network.connect(url: url, room: nil, invite: key, name: ownName)
+            return
+        }
         guard let url = URL(string: relay.trimmingCharacters(in: .whitespacesAndNewlines)),
               let scheme = url.scheme?.lowercased(), let host = url.host?.lowercased(),
               url.user == nil, url.password == nil,
@@ -110,6 +129,8 @@ final class TouchLinkModel: ObservableObject {
         peers = count
         if count == 0 { profileSent = false }
         if count < 2 {
+            firstTouchPending = false
+            firstTouchStatus = ""
             outbound = false
             peerName = "No peer connected"
             distance = "Distance requires both people to share"
@@ -132,9 +153,27 @@ final class TouchLinkModel: ObservableObject {
         indicator?(sending && peers == 2 && captureError == nil && !loopback)
     }
 
+    func sendHeart() {
+        guard peers == 2 else { firstTouchStatus = "Connect to a peer first"; return }
+        network.send(Wire(type: "heart"))
+    }
+
+    func sendTest() {
+        guard peers == 2 else { firstTouchStatus = "Connect to a peer first"; return }
+        network.send(Wire(type: "test-touch"))
+        firstTouchStatus = "Waiting for your peer to confirm"
+    }
+
+    func confirmTest(_ felt: Bool) {
+        firstTouchPending = false
+        network.send(Wire(type: felt ? "test-confirmed" : "test-missed"))
+    }
+
     private func receive(_ event: Wire) {
         let now = ProcessInfo.processInfo.systemUptime
         switch event.type {
+        case "waiting-approval":
+            status = "Waiting for host approval"
         case "joined":
             room = event.code ?? room
             setPeers(event.peers ?? 0)
@@ -149,6 +188,14 @@ final class TouchLinkModel: ObservableObject {
             } else {
                 distance = "Distance requires both people to share"
             }
+        case "test-touch":
+            firstTouchPending = true
+            firstTouchStatus = "Rest a finger on your trackpad"
+            haptics.pattern([0, 180], now: now, preset: .alignment)
+        case "test-confirmed":
+            firstTouchStatus = "Your peer felt the test tap"
+        case "test-missed":
+            firstTouchStatus = "Your peer missed the test tap"
         case "heart":
             showHeart(at: now, from: loopback ? ownName : peerName, play: true)
         case "rhythm":
@@ -261,6 +308,7 @@ struct MenuPanel: View {
                     .accessibilityLabel("Relay URL")
                 TextField("Room code", text: $model.room)
                     .accessibilityLabel("Room code")
+                TextField("Or paste a private invite", text: $model.privateInvite)
                 HStack {
                     Button("Create") { model.connect(create: true) }
                     Button("Join") { model.connect(create: false) }
@@ -274,6 +322,19 @@ struct MenuPanel: View {
             Toggle("Share approximate location", isOn: $model.sharesLocation)
             if !model.locationStatus.isEmpty {
                 Text(model.locationStatus).font(.caption).foregroundStyle(.secondary)
+            }
+            HStack {
+                Button("Send ❤️") { model.sendHeart() }
+                Button("Send test tap") { model.sendTest() }
+            }
+            if !model.firstTouchStatus.isEmpty {
+                Text(model.firstTouchStatus).font(.caption).foregroundStyle(.secondary)
+            }
+            if model.firstTouchPending {
+                HStack {
+                    Button("I felt it") { model.confirmTest(true) }
+                    Button("Try again") { model.confirmTest(false) }
+                }
             }
             Text("Triple-tap to send a heart").font(.caption).foregroundStyle(.secondary)
             Toggle("Local test mode", isOn: $model.loopback)

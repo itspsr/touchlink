@@ -1,3 +1,4 @@
+import { setupConnections, secureRelay } from './connections.js';
 import { setupActivities } from './activities.js';
 import { createInvite, readInvite } from './invite.js';
 
@@ -12,7 +13,7 @@ const inviteField = byId('invite-link');
 const inviteNotice = byId('invite-notice');
 
 function refreshInvite() {
-  const link = peers > 0 && room ? createInvite(target, room) : null;
+  const link = peers > 0 && room && !privateRoom ? createInvite(target, room) : null;
   inviteButton.hidden = !link;
   inviteField.hidden = true;
   inviteField.value = link ?? '';
@@ -31,6 +32,8 @@ let retry;
 let retryDelay = 500;
 let target;
 let room;
+let privateRoom = false;
+let inviteKey;
 let connectionId = 0;
 let locationRequest = 0;
 let coarsePosition;
@@ -61,6 +64,26 @@ const activities = setupActivities({
     return false;
   }
 });
+
+const canSend = () => peers === 2 && socket?.readyState === WebSocket.OPEN;
+const connections = setupConnections({
+  endpoint: () => target || relay.value,
+  capture: () => activities.capture(),
+  canSend,
+  send(packet) {
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(packet));
+  },
+  join(url, key) { relay.value = url; return connect(false, key); },
+  create() { return connect(true, null, true); }
+});
+if (cloud && location.protocol === 'https:') {
+  if (location.hostname !== 'itspsr.github.io') relay.value = 'wss://' + location.host + '/ws';
+  else {
+    fetch('./relay-config.json').then(response => response.ok ? response.json() : null).then(config => {
+      if (!relay.value && config) relay.value = secureRelay(config.relay) || '';
+    }).catch(() => {});
+  }
+}
 
 function sendProfile() {
   const name = displayName.value.trim() || 'Guest';
@@ -266,6 +289,7 @@ share.addEventListener('change', () => { if (!share.checked) stopContact(); });
 function disconnect() {
   stopContact();
   activities.reset();
+  connections.reset();
   clearTimeout(doubleTapTimer);
   clearTimeout(retry);
   clearTimeout(mutualTimer);
@@ -295,13 +319,21 @@ function openSocket(id) {
   socket = client;
   const timeout = setTimeout(() => client.close(), 10000);
   client.addEventListener('open', () => {
-    if (id === connectionId) client.send(JSON.stringify(room ? { type: 'join', code: room } : { type: 'create' }));
+    if (id !== connectionId) return;
+    const request = inviteKey ? { type: 'invite-join', key: inviteKey, name: displayName.value.slice(0, 24) }
+      : privateRoom ? { type: 'create-private' } : room ? { type: 'join', code: room } : { type: 'create' };
+    client.send(JSON.stringify(request));
   });
   client.addEventListener('message', event => {
     if (id !== connectionId || typeof event.data !== 'string' || event.data.length > 1024) return;
     let packet;
     try { packet = JSON.parse(event.data); } catch { return; }
     if (!packet || typeof packet !== 'object') return;
+    if (packet.type === 'waiting-approval') {
+      clearTimeout(timeout);
+      setStatus('Waiting for host approval');
+    }
+    connections.receive(packet);
     if (packet.type === 'joined' && /^[A-HJ-NP-Z2-9]{6}$/.test(packet.code) && [1, 2].includes(packet.peers)) {
       clearTimeout(timeout);
       retryDelay = 500;
@@ -339,13 +371,18 @@ function openSocket(id) {
     peerProfile('No peer connected');
     sent = false;
     showPeer(null);
+    if (privateRoom) {
+      connections.reset();
+      setStatus('Private room closed. Open a new invite to reconnect.');
+      return;
+    }
     setStatus('Reconnecting…');
     retry = setTimeout(() => openSocket(id), retryDelay);
     retryDelay = Math.min(8000, retryDelay * 2);
   });
 }
 
-function connect(create) {
+function connect(create, capability = null, createPrivate = false) {
   let url;
   try { url = new URL(relay.value.trim()); } catch { setStatus('Enter a relay URL'); return; }
   const loopback = url.protocol === 'ws:' && ['localhost', '127.0.0.1'].includes(url.hostname);
@@ -359,19 +396,23 @@ function connect(create) {
   }
   if (url.pathname === '/') url.pathname = '/ws';
   const key = code.value.trim().toUpperCase();
-  if (!create && !/^[A-HJ-NP-Z2-9]{6}$/.test(key)) { setStatus('Enter a valid room code'); return; }
+  if (!create && !capability && !/^[A-HJ-NP-Z2-9]{6}$/.test(key)) { setStatus('Enter a valid room code'); return; }
   disconnect();
   inviteNotice.hidden = true;
   localDemo = false;
   target = url.href;
-  room = create ? null : key;
+  privateRoom = createPrivate || !!capability;
+  inviteKey = capability;
+  room = create || capability ? null : key;
   retryDelay = 500;
   byId('demo').disabled = false;
   setStatus('Connecting…');
   openSocket(connectionId);
+  return true;
 }
 
 byId('create').addEventListener('click', () => connect(true));
+byId('private-create').addEventListener('click', () => connect(true, null, true));
 byId('join').addEventListener('click', () => connect(false));
 byId('demo').addEventListener('click', showDemo);
 byId('copy').addEventListener('click', async () => {
@@ -401,10 +442,25 @@ if (cloud) {
   document.title = 'TouchLink Cloud · Remote touch room';
   byId('page-title').textContent = 'TouchLink Cloud';
   if (location.hash && !activities.startSpecial(location.hash)) {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const privateEndpoint = secureRelay(params.get('relay'));
+    const capability = params.get('invite');
+    const privateValid = privateEndpoint && typeof capability === 'string' && /^[\w-]{24}$/.test(capability);
     const invitation = readInvite(location.hash);
     history.replaceState(null, '', location.pathname + location.search);
     inviteNotice.hidden = false;
-    if (invitation) {
+    if (privateValid) {
+      relay.value = privateEndpoint;
+      inviteNotice.textContent = 'Private invite ready. Select Join room to ask the host.';
+      byId('join').addEventListener('click', event => {
+        event.stopImmediatePropagation();
+        connect(false, capability);
+      }, { capture: true, once: true });
+    } else if (params.has('add') && privateEndpoint) {
+      relay.value = privateEndpoint;
+      inviteNotice.hidden = true;
+      void connections.pairing(params);
+    } else if (invitation) {
       relay.value = invitation.relay;
       code.value = invitation.code;
       inviteNotice.textContent = 'Invite ready. Check the relay URL, then choose Join room.';

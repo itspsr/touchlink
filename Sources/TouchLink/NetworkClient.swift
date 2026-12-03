@@ -10,11 +10,11 @@ final class NetworkClient {
     private var pendingTouches = 0
     private var generation = UUID()
 
-    func connect(url: URL, room: String?) {
+    func connect(url: URL, room: String?, invite: String? = nil, name: String? = nil) {
         disconnect()
         let id = generation
         runner = Task { [weak self] in
-            await self?.run(url: url, room: room, generation: id)
+            await self?.run(url: url, room: room, invite: invite, name: name, generation: id)
         }
     }
 
@@ -42,7 +42,7 @@ final class NetworkClient {
         }
     }
 
-    private func run(url: URL, room: String?, generation id: UUID) async {
+    private func run(url: URL, room: String?, invite: String?, name: String?, generation id: UUID) async {
         var code = room
         var delay = 1
         while generation == id && !Task.isCancelled {
@@ -52,7 +52,8 @@ final class NetworkClient {
             pendingTouches = 0
             connection.maximumMessageSize = 1024
             connection.resume()
-            send(Wire(type: code == nil ? "create" : "join", code: code))
+            if let invite { send(Wire(type: "invite-join", name: name, key: invite)) }
+            else { send(Wire(type: code == nil ? "create" : "join", code: code)) }
             let watchdog = Task { @MainActor in
                 // A ping in flight gets one interval to return.
                 while !Task.isCancelled {
@@ -94,6 +95,10 @@ final class NetworkClient {
             guard generation == id, !Task.isCancelled else { return }
             socket = nil
             pendingTouches = 0
+            if invite != nil {
+                onStatus?("Private room closed. Request a new invite.")
+                return
+            }
             onStatus?("Reconnecting…")
             do { try await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000) }
             catch { return }

@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: touchlink-relay
+    runtime: docker
+    plan: free
+    dockerfilePath: ./relay/Hosted.Dockerfile
+    healthCheckPath: /health

@@ -193,3 +193,75 @@ test('offline heart survives restart with storage and redeems exactly once', { t
   assert.deepEqual(responses.map(r => r.status).sort(), [200, 404]);
   assert.deepEqual(await responses.find(r => r.ok).json(), { note: 'For later' });
 });
+
+test('private invitations require host approval and cannot be bypassed by room code', { timeout: 4500 }, async t => {
+  const relay = buildServer();
+  t.after(() => relay.close());
+  relay.http.listen(0, '127.0.0.1');
+  await once(relay.http, 'listening');
+  const url = 'ws://127.0.0.1:' + relay.http.address().port + '/ws';
+  const [host, guest, third] = Array.from({ length: 3 }, () => new WebSocket(url));
+  await Promise.all([host, guest, third].map(s => once(s, 'open')));
+  const inboxes = new Map();
+  for (const socket of [host, guest, third]) {
+    const messages = [], waiters = [];
+    socket.on('message', data => {
+      const packet = JSON.parse(data);
+      if (waiters.length) waiters.shift()(packet);
+      else messages.push(packet);
+    });
+    inboxes.set(socket, () => messages.length ? Promise.resolve(messages.shift()) : new Promise(resolve => waiters.push(resolve)));
+  }
+  const next = socket => inboxes.get(socket)();
+  const send = (socket, packet) => socket.send(JSON.stringify(packet));
+  send(host, { type: 'create-private' });
+  const { code } = await next(host);
+  const { key, expiresIn } = await next(host);
+  assert.equal(expiresIn, 120);
+  send(third, { type: 'join', code });
+  assert.equal((await next(third)).type, 'error');
+  send(guest, { type: 'invite-join', key, name: 'Guest' });
+  assert.equal((await next(guest)).type, 'waiting-approval');
+  assert.equal((await next(host)).type, 'admission');
+  send(host, { type: 'admit', accept: true });
+  assert.equal((await next(guest)).peers, 2);
+  assert.equal((await next(host)).peers, 2);
+  send(host, { type: 'test-touch' });
+  assert.equal((await next(guest)).type, 'test-touch');
+  send(guest, { type: 'test-confirmed' });
+  assert.equal((await next(host)).type, 'test-confirmed');
+  const item = { kind: 'drawing', data: [[0, 0], [1, 1]] };
+  send(guest, { type: 'collection-item', item });
+  assert.deepEqual(await next(host), { type: 'collection-item', item });
+});
+
+test('contact inbox authenticates senders and Do Not Disturb blocks knocks', { timeout: 4500 }, async t => {
+  const relay = buildServer();
+  t.after(() => relay.close());
+  relay.http.listen(0, '127.0.0.1');
+  await once(relay.http, 'listening');
+  const post = (type, body) => fetch('http://127.0.0.1:' + relay.http.address().port + '/contacts/' + type, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  const [a, b] = await Promise.all([post('register', {}).then(r => r.json()), post('register', {}).then(r => r.json())]);
+  const credentials = { address: b.address, from: a.address, secret: a.secret };
+  assert.equal((await post('read', { ...b, quiet: true })).status, 200);
+  assert.equal((await post('send', { ...credentials, kind: 'knock', invite: 'a'.repeat(24) })).status, 409);
+  assert.equal((await post('send', { ...credentials, secret: b.secret, kind: 'heart' })).status, 400);
+  assert.equal((await post('send', { ...credentials, kind: 'heart' })).status, 200);
+  const inbox = await post('read', b).then(r => r.json());
+  assert.equal(inbox.items[0].kind, 'heart');
+  assert.equal((await post('dismiss', { ...b, id: inbox.items[0].id })).status, 200);
+  assert.equal((await post('read', b).then(r => r.json())).items.length, 0);
+});
+
+test('hosted relay serves the companion modules and health endpoint', async t => {
+  const relay = buildServer({ webRoot: new URL('../extension/', import.meta.url).pathname });
+  t.after(() => relay.close());
+  relay.http.listen(0, '127.0.0.1');
+  await once(relay.http, 'listening');
+  const origin = 'http://127.0.0.1:' + relay.http.address().port;
+  assert.match(await fetch(origin + '/').then(r => r.text()), /Private room/);
+  assert.match(await fetch(origin + '/cloud/connections.js').then(r => r.text()), /setupConnections/);
+  assert.equal(await fetch(origin + '/health').then(r => r.text()), 'ok');
+});
