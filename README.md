@@ -8,6 +8,12 @@ TouchLink is an open-source macOS menu-bar app for sharing Force Touch trackpad 
 
 ![TouchLink hero artwork showing graphite trackpads](docs/images/hero.webp)
 
+## Cloud browser rooms
+
+Open [TouchLink Cloud](https://itspsr.github.io/touchlink/cloud/) from a regular browser or inside a cloud-hosted browser session. Enter your public `wss://` relay URL, choose **Create room**, then **Copy room invite**. The invite opens the browser UI with the relay and room code filled in. Your peer confirms the endpoint and selects **Join room**. Share links privately and keep the host tab open while the peer joins. The invite carries only the relay URL and room code in its URL fragment. It does not accept relay URLs with embedded credentials or query parameters.
+
+The website hosts the interface. Use a deployed relay for remote rooms, or open the page for a local demo without a relay. The same room interoperates with the native Mac app. Browser playback is visual.
+
 ## Browser companions
 
 Try the [live demo](https://itspsr.github.io/touchlink/companion/) and drag on the touchpad. It works locally without an extension or relay. To pair, open the companion tab, enter your relay URL and choose **Create room** or **Join room**. Turn on **Send touch** to share drags in the pad. The companion has no website content scripts or browsing permissions. Chrome requests optional geolocation permission when you turn on location sharing.

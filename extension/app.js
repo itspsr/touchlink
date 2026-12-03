@@ -1,8 +1,21 @@
+import { createInvite, readInvite } from './invite.js';
+
 const byId = id => document.getElementById(id);
 const pad = byId('pad');
 const share = byId('share');
 const code = byId('code');
 const relay = byId('relay');
+const cloud = /(?:^|\/)cloud\/?(?:index\.html)?$/.test(location.pathname);
+const inviteButton = byId('invite');
+const inviteField = byId('invite-link');
+const inviteNotice = byId('invite-notice');
+
+function refreshInvite() {
+  const link = peers > 0 && room ? createInvite(target, room) : null;
+  inviteButton.hidden = !link;
+  inviteField.hidden = true;
+  inviteField.value = link ?? '';
+}
 let socket;
 let peers = 0;
 let localDemo = true;
@@ -231,6 +244,7 @@ function disconnect() {
   socket?.close();
   socket = undefined;
   peers = 0;
+  refreshInvite();
   showPeer(null);
 }
 
@@ -261,6 +275,7 @@ function openSocket(id) {
       code.value = room;
       byId('copy').disabled = false;
       peers = packet.peers;
+      refreshInvite();
       if (peers === 1) { showPeer(null); peerProfile('No peer connected'); }
       else if (byId('peer-name').textContent === 'No peer connected') peerProfile('Guest');
       sendProfile();
@@ -285,6 +300,7 @@ function openSocket(id) {
     clearTimeout(timeout);
     if (id !== connectionId) return;
     peers = 0;
+    refreshInvite();
     peerProfile('No peer connected');
     sent = false;
     showPeer(null);
@@ -298,6 +314,10 @@ function connect(create) {
   let url;
   try { url = new URL(relay.value.trim()); } catch { setStatus('Enter a relay URL'); return; }
   const loopback = url.protocol === 'ws:' && ['localhost', '127.0.0.1'].includes(url.hostname);
+  if (cloud && url.protocol !== 'wss:') {
+    setStatus('Cloud rooms need a wss:// relay');
+    return;
+  }
   if (url.username || url.password || url.hash || (url.protocol !== 'wss:' && !loopback)) {
     setStatus('Use wss:// or localhost ws://');
     return;
@@ -306,6 +326,7 @@ function connect(create) {
   const key = code.value.trim().toUpperCase();
   if (!create && !/^[A-HJ-NP-Z2-9]{6}$/.test(key)) { setStatus('Enter a valid room code'); return; }
   disconnect();
+  inviteNotice.hidden = true;
   localDemo = false;
   target = url.href;
   room = create ? null : key;
@@ -328,4 +349,34 @@ byId('copy').addEventListener('click', async () => {
     code.select();
   }
 });
+inviteButton.addEventListener('click', async () => {
+  const link = inviteField.value;
+  if (!link) return;
+  try {
+    await navigator.clipboard.writeText(link);
+    inviteNotice.textContent = 'Invite copied. Share it privately.';
+    inviteNotice.hidden = false;
+  } catch {
+    inviteField.hidden = false;
+    inviteField.focus();
+    inviteField.select();
+  }
+});
+if (cloud) {
+  document.title = 'TouchLink Cloud · Remote touch room';
+  byId('page-title').textContent = 'TouchLink Cloud';
+  if (location.hash) {
+    const invitation = readInvite(location.hash);
+    history.replaceState(null, '', location.pathname + location.search);
+    inviteNotice.hidden = false;
+    if (invitation) {
+      relay.value = invitation.relay;
+      code.value = invitation.code;
+      inviteNotice.textContent = 'Invite ready. Check the relay URL, then choose Join room.';
+      setStatus('Invite ready');
+    } else {
+      inviteNotice.textContent = 'Invalid invite. Enter a relay URL and room code to continue.';
+    }
+  }
+}
 window.addEventListener('pagehide', disconnect);
