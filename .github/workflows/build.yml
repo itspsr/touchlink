@@ -23,6 +23,34 @@ jobs:
         with:
           name: TouchLink-${{ matrix.os }}
           path: dist/TouchLink-macOS.zip
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node --check extension/app.js
+          node --check extension/popup.js
+          cd extension
+          zip -q -r ../TouchLink-Chrome.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TouchLink-Chrome
+          path: TouchLink-Chrome.zip
+  safari:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          bash scripts/prepare-safari.sh
+          project="$(find dist -name '*.xcodeproj' -type d -print -quit)"
+          test -n "$project"
+          scheme="$(xcodebuild -project "$project" -list -json | python3 -c 'import json,sys; print(next(s for s in json.load(sys.stdin)["project"]["schemes"] if "extension" not in s.lower()))')"
+          xcodebuild -project "$project" -scheme "$scheme" -configuration Debug -destination 'platform=macOS' -derivedDataPath "$RUNNER_TEMP/touchlink-safari-build" CODE_SIGNING_ALLOWED=NO build
+          ditto -c -k --keepParent "$(dirname "$project")" dist/TouchLink-Safari-Xcode.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TouchLink-Safari-Xcode
+          path: dist/TouchLink-Safari-Xcode.zip
   relay:
     runs-on: ubuntu-latest
     defaults:
@@ -44,7 +72,7 @@ jobs:
           path: relay/touchlink-relay-linux-amd64.tar.gz
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [macos, relay]
+    needs: [macos, relay, browser, safari]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -57,6 +85,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: TouchLink-relay-linux-amd64
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: TouchLink-Chrome
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: TouchLink-Safari-Xcode
           path: release
       - run: gh release create "$GITHUB_REF_NAME" release/* --verify-tag --prerelease --generate-notes
         env:

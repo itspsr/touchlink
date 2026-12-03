@@ -1,17 +1,47 @@
 <p align="center"><img src="docs/logo.png" width="100" alt="TouchLink logo"></p>
 
-# TouchLink
+# TouchLink — Remote trackpad haptics for macOS
 
-TouchLink is an open-source macOS menu-bar app for sharing Force Touch trackpad taps over the internet. Pair two Macs with a six-character room code. A translucent dot shows your peer's contact position, and their pressure estimate changes how quickly your trackpad taps while your finger is down.
+[Try the live browser demo](https://itspsr.github.io/touchlink/companion/) · [Download packages](https://github.com/itspsr/touchlink/actions/workflows/build.yml) · [Browser installation](#browser-companions)
 
-![Illustrated TouchLink demo showing a moving remote touch dot and two pulse rings when contacts begin together](docs/demo.gif)
+TouchLink is an open-source macOS menu-bar app for sharing Force Touch trackpad taps over the internet. Two people enter a six-character room code and see each other's touch position live. The Chrome and Safari companions let another device join from a browser and send its own touch position. The native Mac app requests physical haptics on a supported trackpad.
 
-*Illustrated demo. See the [menu-bar preview](docs/preview.png) for the two-person setup.*
+![TouchLink hero artwork showing graphite trackpads](docs/images/hero.webp)
+
+## Browser companions
+
+Try the [live demo](https://itspsr.github.io/touchlink/companion/) and drag on the touchpad. It works locally without an extension or relay. To pair, open the companion tab, enter your relay URL and choose **Create room** or **Join room**. Turn on **Send touch** to share drags in the pad. The companion has no website content scripts or browsing permissions.
+
+### Chrome
+
+1. Open the latest successful [TouchLink build](https://github.com/itspsr/touchlink/actions/workflows/build.yml), download **TouchLink-Chrome**, and extract the archive and its inner ZIP.
+2. Open `chrome://extensions`, enable **Developer mode**, and choose **Load unpacked**. Select the extracted folder containing `manifest.json`. If you've cloned the repository, select `extension/` directly.
+3. Click **TouchLink Companion → Open touchpad**. Keep the companion tab open during the session.
+
+### Safari on macOS
+
+1. Install Xcode. Download **TouchLink-Safari-Xcode** from [TouchLink builds](https://github.com/itspsr/touchlink/actions/workflows/build.yml) and extract its inner ZIP. To generate the same project from source, run `bash scripts/prepare-safari.sh` and open the generated Xcode project under `dist/`.
+2. Choose the **TouchLink Companion** app scheme and **My Mac** in Xcode, then **Product → Run**. If Xcode requests a signing team, select your team in Signing & Capabilities.
+3. Enable the extension in **Safari → Settings → Extensions**. For an unsigned development build, see [Apple’s Safari extension setup](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension). Click the toolbar button and choose **Open touchpad**.
+
+These packages are development installs. The browser companion draws the incoming dot and can send its own drag events to another browser or the Mac app. To feel taps, use the Mac app on a Force Touch MacBook and keep a finger on its trackpad.
+
+## Demo gallery
+
+![Animated walkthrough of the local demo, room pairing and mutual touch](docs/demo.gif)
+
+| Start in the browser | Pair a device |
+| --- | --- |
+| ![Local demo in the companion tab](docs/images/local-demo.webp) | ![Pairing screen with a six-character code](docs/images/pairing.webp) |
+| **Live touch** | **Both touching** |
+| ![Peer and local dots on the companion pad](docs/images/live-session.webp) | ![Both touching appears in the companion](docs/images/mutual-touch.webp) |
+
+![Illustration showing the browser sending touch positions to the macOS app](docs/images/browser-to-mac.webp)
 
 ## Install and try on one Mac
 
 1. Use macOS 13 or newer on a MacBook with a built-in Force Touch trackpad. Install Xcode 15 or newer and launch it once to finish setup.
-2. Clone the project and build the app bundle.
+2. Download **TouchLink-macos-26** or **TouchLink-macos-15** from the latest successful [build](https://github.com/itspsr/touchlink/actions/workflows/build.yml), extract the inner ZIP, and open **TouchLink.app**. To build from source instead, clone the project and run:
 
    ```sh
    git clone https://github.com/itspsr/touchlink.git
@@ -70,7 +100,8 @@ Sources/TouchLink/Wire.swift          JSON messages and input validation
 Sources/TouchLink/TouchLinkApp.swift  Menu-bar app, controls and local loopback
 relay/                               RoomManager, WebSocket server, tests and Dockerfile
 scripts/                             App bundle, icon and distributable ZIP packaging
-docs/                                Logo, preview and illustrated GIF
+docs/                                Project site, logo, gallery and demo GIF
+extension/                           Shared Chrome and Safari companion source
 .github/workflows/                   macOS builds, relay tests and tagged publishing
 ```
 
@@ -91,12 +122,12 @@ The relay stores room membership and recent onset times in memory. It forwards v
 - **Private ABI.** `TouchCapture` uses a small C bridge to resolve MultitouchSupport symbols at runtime, sample the built-in device and pass only copied values to Swift. Layout assertions check our declarations, and symbol checks handle missing entry points. A macOS update can still change the runtime ABI, break capture or crash the app. This distribution model is unsuitable for the Mac App Store. Review the [reverse-engineered layout](https://github.com/calftrail/TrackMagic/blob/master/MultitouchSupport.h) and [callback reference](https://github.com/lauschue/Remotastic/blob/main/MultitouchSupport.h) before extending the bridge.
 - **Pressure estimate.** Contact density, with the total contact field as fallback, is clamped to 0–1. It can vary with skin contact and hardware and may saturate. It does not measure calibrated Force Touch pressure.
 - **Haptic delivery.** AppKit exposes preset patterns and can suppress pulses based on contact, device, focus or system settings. The normal rate is 2–8 taps per second. The mutual accent uses two `.levelChange` requests at the same 8 Hz cap. The app can request a distinct pattern, but cannot control its amplitude or confirm the pulse was felt. [Apple's performer documentation](https://developer.apple.com/documentation/appkit/nshapticfeedbackperformer)
-- **Hardware verification.** A macOS build job verifies compilation and packaging. Real-device verification needs a supported MacBook for capture, and two for internet latency and the mutual pattern. The demo media illustrates the interface.
+- **Hardware verification.** A macOS build job verifies compilation and packaging. Real-device verification needs a supported MacBook for capture, and two for internet latency and the mutual pattern. The browser gallery includes captures from a local Chromium session plus labeled illustrations.
 - **Possible v2.** Peer authentication and end-to-end encryption, calibrated device profiles, an iPhone companion using Core Haptics, and optional voice. Research any lower-level IOKit haptics separately. This version uses AppKit for playback.
 
 ## Packages
 
-[GitHub Actions](https://github.com/itspsr/touchlink/actions) produces a universal macOS app ZIP and a Linux amd64 relay image archive. A `v*` tag attaches both packages to a prerelease after the builds pass. Unzip the relay artifact download, then load and run the image:
+[GitHub Actions](https://github.com/itspsr/touchlink/actions) produces a universal macOS app ZIP, Chrome companion ZIP, Safari Xcode project ZIP, and Linux amd64 relay image archive. A `v*` tag attaches the packages to a prerelease after the builds pass. Unzip the relay artifact download, then load and run the image:
 
 ```sh
 docker load -i touchlink-relay-linux-amd64.tar.gz

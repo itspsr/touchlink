@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TouchLink — Remote Force Touch haptics for macOS</title>
+<meta name="description" content="An open-source macOS menu-bar app for remote trackpad haptics, with live touch dots and Chrome and Safari companion extensions. Try the interactive demo.">
+<link rel="canonical" href="https://itspsr.github.io/touchlink/">
+<link rel="icon" href="logo.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="TouchLink — Share your touch from miles away">
+<meta property="og:description" content="Pair two devices with a room code. See your peer's touch in a browser or feel preset taps on a Force Touch Mac.">
+<meta property="og:url" content="https://itspsr.github.io/touchlink/">
+<meta property="og:image" content="https://itspsr.github.io/touchlink/images/hero.webp">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "TouchLink",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "macOS 13 or later",
+  "url": "https://itspsr.github.io/touchlink/",
+  "downloadUrl": "https://github.com/itspsr/touchlink/actions",
+  "image": "https://itspsr.github.io/touchlink/images/hero.webp",
+  "license": "https://github.com/itspsr/touchlink/blob/main/LICENSE",
+  "offers": { "@type": "Offer", "price": 0, "priceCurrency": "USD" }
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+  <nav aria-label="Main navigation">
+    <a class="wordmark" href="./"><img src="logo.png" width="38" height="38" alt="">TouchLink</a>
+    <a href="#install">Install</a><a href="https://github.com/itspsr/touchlink">GitHub ↗</a>
+  </nav>
+  <section class="hero">
+    <div>
+      <h1>Share your touch<br>from miles away.</h1>
+      <p>Pair two devices with a room code. Follow your peer’s touch in a browser, or feel preset taps with the macOS Force Touch app.</p>
+      <div class="actions"><a class="button" href="companion/">Try the live demo</a><a class="button secondary" href="#install">Install TouchLink</a></div>
+    </div>
+    <img src="images/hero.webp" width="1400" height="900" alt="Two graphite trackpads with mint and violet contact rings">
+  </section>
+  <section id="install">
+    <h2>Install TouchLink</h2>
+    <div class="cards">
+      <article><h3>Chrome</h3><p>Unzip the companion package. Open <code>chrome://extensions</code>, turn on Developer mode, and select Load unpacked.</p><a href="https://github.com/itspsr/touchlink#browser-companions">Chrome setup ↗</a></article>
+      <article><h3>Safari</h3><p>Generate the Safari wrapper with the included command, run it from Xcode, then enable it in Safari Settings.</p><a href="https://github.com/itspsr/touchlink#safari-on-macos">Safari setup ↗</a></article>
+      <article><h3>macOS</h3><p>Download the universal app, open it and switch on Local test mode. Use the native app for physical feedback.</p><a href="https://github.com/itspsr/touchlink#install-and-try-on-one-mac">macOS setup ↗</a></article>
+    </div>
+  </section>
+  <section class="gallery">
+    <h2>See a session</h2>
+    <img src="images/live-session.webp" width="1160" height="720" loading="lazy" alt="TouchLink companion with two connected touch dots and room controls">
+    <p>TouchLink sends contact only from its own companion tab when you turn on Send touch. The browser demo runs locally until you enter a relay URL and connect.</p>
+  </section>
+  <footer><a href="https://github.com/itspsr/touchlink/blob/main/LICENSE">MIT license</a><a href="https://github.com/itspsr/touchlink/issues">Report an issue ↗</a></footer>
+</main>
+</body>
+</html>
