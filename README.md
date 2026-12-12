@@ -213,6 +213,12 @@ docker load -i touchlink-relay-linux-amd64.tar.gz
 docker run --rm -p 127.0.0.1:8080:8080 touchlink-relay:0.4.0
 ```
 
+## First test
+
+Pair two Macs and try a triple tap. Ask the receiver to confirm the heart animation and the physical tap separately.
+
+[Pair two Macs over the internet](#pair-two-macs-over-the-internet) · [Explore more projects by Pratik Kumar](https://itspsr.github.io/projects.html#start-here)
+
 ## License
 
 TouchLink is distributed under the [MIT license](LICENSE).
